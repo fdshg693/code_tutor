@@ -1,0 +1,43 @@
+# temp
+temp
+
+# Nuxt dev/build outputs
+.output
+.data
+.nuxt
+.nitro
+.cache
+dist
+
+# Node dependencies
+node_modules
+
+# Logs
+logs
+*.log
+
+# Misc
+.DS_Store
+.fleet
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Playwright & Testing
+test-results/
+playwright-report/
+playwright/.cache/
+coverage/
+
+# Vercel
+.vercel/
+
+# DB
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm

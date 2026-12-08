@@ -1,0 +1,6 @@
+name: code-tutor-infra
+runtime:
+  name: python
+  options:
+    virtualenv: venv
+description: Pulumi Python IaC for Vercel deployment of Code Tutor (Nuxt 4 / Turso / OpenAI / Stripe)
