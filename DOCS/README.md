@@ -1,6 +1,9 @@
 # 📚 プロジェクト技術ドキュメント (`DOCS/`)
 
-本ディレクトリには、本アプリケーション（SQL/コード学習プラットフォーム）の技術仕様、詳細設計、アーキテクチャ、および運用手順をまとめたドキュメントが格納されています。
+本ディレクトリには、本アプリケーション（実践型コードレビュー演習プラットフォーム）の技術仕様、詳細設計、アーキテクチャ、および運用手順をまとめたドキュメントが格納されています。
+
+> [!NOTE]
+> **Phase 0 整理済み**: 旧 SQL 学習・脳トレクイズ・JS プレイグラウンド・アプリ内問題生成機能は撤去済みです（セキュア JS サンドボックス基盤および Stripe DB/Webhook 基盤は将来の転用資産として保持し、アプリ内課金は初期検証フェーズ中は `ENABLE_BILLING=false` で一時停止中）。ピボット方針は [`DOCS/pivot/README.md`](./pivot/README.md) を参照してください。
 
 ---
 
@@ -20,13 +23,13 @@ DOCS/
 ├── README.md                              # 📚 ドキュメント目次・保守方針（本ファイル）
 ├── features/                              # 🌟 アプリケーション機能・画面仕様（何ができるか）
 │   ├── README.md                          # 機能一覧・画面マップ・ユースケース概要
-│   ├── sql-learning.md                    # SQL問題学習・リアルタイム実行・自動採点 (/ , /sql/:id , /sql/random , /sql/allTables)
-│   ├── sql-explanation.md                 # SQL構文リファレンス解説・実例実行 (/sql/explanation , /sql/explanation/:sqlKeyword)
-│   ├── ai-generation.md                   # AI SQL問題ジェネレーター (/sql/generator)
-│   ├── js-playground.md                   # セキュアJavaScriptプレイグラウンド (/playground)
-│   ├── brain-training-games.md            # ミニゲーム & 脳トレラウンジ (/quiz)
+│   ├── sql-learning.md                    # [Phase 0 撤去済] 旧SQL問題学習仕様（参考アーカイブ）
+│   ├── sql-explanation.md                 # [Phase 0 撤去済] 旧SQL構文リファレンス仕様（参考アーカイブ）
+│   ├── ai-generation.md                   # [Phase 0 撤去済] 旧AI SQL問題ジェネレーター仕様（参考アーカイブ）
+│   ├── js-playground.md                   # [Phase 0 撤去済] 旧JSプレイグラウンド仕様（サンドボックス基盤のみ保留）
+│   ├── brain-training-games.md            # [Phase 0 撤去済] 旧ミニゲーム・脳トレ仕様（参考アーカイブ）
 │   ├── user-profile-progress.md           # ユーザー認証・プロフィール・学習進捗管理 (/profile , /login , /register)
-│   ├── subscription-billing.md            # サブスクリプション & AI利用枠管理 (/subscription)
+│   ├── subscription-billing.md            # 課金一時停止案内 & AI利用枠管理 (/subscription)
 │   └── admin-dashboard.md                 # 管理者ダッシュボード・ユーザー管理 (/admin)
 ├── architecture/                          # 🏗️ システム全体の設計・コアエンジン
 │   ├── overview.md                        # システム概要・技術スタック・全体データフロー
@@ -60,22 +63,13 @@ DOCS/
 ### 🌟 1. アプリケーション機能・画面仕様
 - **[機能仕様マップ (`features/README.md`)](./features/README.md)**
   - アプリケーション全体像、画面一覧マッピング表、主要ユースケース。
-- **[SQL問題学習・実行・自動採点 (`features/sql-learning.md`)](./features/sql-learning.md)**
-  - 問題一覧ポータル、ワークスペース、AlaSQL実行、自動正誤判定、AIヒント、ランダム出題、テーブル一覧。
-- **[SQL構文リファレンス解説 (`features/sql-explanation.md`)](./features/sql-explanation.md)**
-  - キーワード別リファレンス、実例クエリの構文解説、画面内でのサンプルSQL即時実行。
-- **[AI SQL問題ジェネレーター (`features/ai-generation.md`)](./features/ai-generation.md)**
-  - 難易度/テーマ指定による問題動的生成と練習用モードでの即時演習。
-- **[セキュア JavaScript プレイグラウンド (`features/js-playground.md`)](./features/js-playground.md)**
-  - ブラウザ内JS実行、`console.log` 出力、多層防御サンドボックスによる安全な実験。
-- **[ミニゲーム & 脳トレラウンジ (`features/brain-training-games.md`)](./features/brain-training-games.md)**
-  - 4択クイズ、スピード暗算、じゃんけん、AIクイズ生成。
 - **[ユーザー認証・プロフィール・学習進捗 (`features/user-profile-progress.md`)](./features/user-profile-progress.md)**
-  - ユーザー登録/ログイン、達成率サマリー、ジャンル別グラフ、クリア履歴、進捗リセット。
-- **[サブスクリプション & AI利用枠管理 (`features/subscription-billing.md`)](./features/subscription-billing.md)**
-  - Free/Basicプラン体系、AI利用枠メーター、Stripe決済/カスタマーポータル。
+  - ユーザー登録/メール検証/ログイン、学習進捗サマリー、クリア履歴・ブックマーク・要復習管理、進捗リセット。
+- **[課金一時停止案内 & AI利用枠管理 (`features/subscription-billing.md`)](./features/subscription-billing.md)**
+  - 初期検証フェーズ中の課金一時停止（`ENABLE_BILLING=false`）、法務 4ページ整備前提、AI利用枠メーター。
 - **[管理者ダッシュボード (`features/admin-dashboard.md`)](./features/admin-dashboard.md)**
   - ユーザー一覧照会・検索、新規ユーザー作成、ロール変更、削除。
+- *（Phase 0 で撤去済みの旧機能ドキュメント: `sql-learning.md`, `sql-explanation.md`, `ai-generation.md`, `js-playground.md`, `brain-training-games.md` は設計履歴としてアーカイブ保管）*
 
 ### 🏗️ 2. アーキテクチャ・設計
 - **[システム概要 (`architecture/overview.md`)](./architecture/overview.md)**
@@ -88,8 +82,8 @@ DOCS/
   - Cookie セッション管理、bcrypt ハッシュ化、API ガード関数、管理画面の連携。
 - **[セキュア JavaScript サンドボックス (`auth-security/sandbox-execution.md`)](./auth-security/sandbox-execution.md)**
   - iframe + WebWorker による強隔離、CSP、Permissions-Policy、危険 API の無効化と多層防御。
-- **[Stripe サブスクリプション決済仕様 (`auth-security/subscription.md`)](./auth-security/subscription.md)**
-  - Checkout/Webhook 連携、現状の実装ステータス、未実装課題（Tier管理、カスタマーポータル、機能ゲート連動等）およびロードマップ。
+- **[Stripe 課金基盤仕様 (`auth-security/subscription.md`)](./auth-security/subscription.md)**
+  - 初期検証フェーズ中の課金一時停止フラグ（`ENABLE_BILLING=false`）、Checkout/Portal の 503 遮断、Webhook 冪等性、Phase 3 買い切りパック転用前提。
 
 ### 💾 4. データベース・データ管理
 - **[データベース抽象化設計 (`database/database-abstraction.md`)](./database/database-abstraction.md)**

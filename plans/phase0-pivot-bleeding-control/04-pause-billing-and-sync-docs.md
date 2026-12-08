@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 4: アプリ内 Stripe 課金一時停止・誇大コピー除去・法務前提整理＋ルール/ドキュメント同期

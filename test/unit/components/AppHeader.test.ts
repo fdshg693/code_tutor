@@ -1,7 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import AppHeader from '~/components/ui/AppHeader.vue'
+
+const { mockRuntimeConfig } = vi.hoisted(() => ({
+  mockRuntimeConfig: {
+    public: {
+      enableBilling: false,
+    },
+  },
+}))
+
+mockNuxtImport('useRuntimeConfig', () => {
+  return () => mockRuntimeConfig
+})
+
+vi.stubGlobal('useRuntimeConfig', () => mockRuntimeConfig)
 
 // Mock vue-router
 const mockRoute = ref({ path: '/' })
@@ -36,6 +51,7 @@ describe('AppHeader.vue', () => {
     mockIsLoggedIn.value = false
     mockUsername.value = null
     mockUserProfile.value = null
+    mockRuntimeConfig.public.enableBilling = false
   })
 
   const mountHeader = () => mount(AppHeader, {
@@ -86,9 +102,23 @@ describe('AppHeader.vue', () => {
 
     expect(wrapper.text()).toContain('管理者画面')
     expect(wrapper.text()).toContain('マイプロフィール')
-    expect(wrapper.text()).toContain('プラン・利用状況')
+    expect(wrapper.text()).not.toContain('プラン・利用状況')
+    expect(wrapper.find('a[href="/subscription"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('ログアウト')
     expect(wrapper.find('a[href^="/sql/"]').exists()).toBe(false)
+  })
+
+  it('shows subscription link when enableBilling is true', async () => {
+    mockIsLoggedIn.value = true
+    mockUsername.value = 'Taro Yamada'
+    mockRuntimeConfig.public.enableBilling = true
+
+    const wrapper = mountHeader()
+    const userBtn = wrapper.find('button[aria-haspopup="menu"]')
+    await userBtn.trigger('click')
+
+    expect(wrapper.text()).toContain('プラン・利用状況')
+    expect(wrapper.find('a[href="/subscription"]').exists()).toBe(true)
   })
 
   it('toggles mobile drawer menu', async () => {

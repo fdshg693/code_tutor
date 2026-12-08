@@ -5,26 +5,23 @@ globs: pages/**, layouts/**
 
 ## ページルーティング & 画面規約
 
-Nuxt 4 のファイルベースルーティングおよびページコンポーネント作成に関する規約です。
+Nuxt 4 のファイルベースルーティングおよびページコンポーネント作成に関する規約です（旧 `/sql/*`, `/quiz`, `/playground` ルートは Phase 0 で撤去済み）。
 
 ### ルーティング規約
-- **ファイルベースマッピング**:
-  - `pages/index.vue` → `/`
-  - `pages/sql/random.vue` → `/sql/random`
-  - `pages/sql/review.vue` → `/sql/review`（弱点克服 & ブックマーク復習ダッシュボード・集中特訓ワークスペース）
-  - `pages/profile.vue` → `/profile`（マイプロフィール・進捗サマリー・復習タブ一覧）
-  - `pages/sql/[[id]].vue` → `/sql` または `/sql/:id`（オプショナル動的パラメータ）
-  - `pages/users/[id].vue` → `/users/:id`（必須動的パラメータ）
+- **現在の主要ルート**:
+  - `pages/index.vue` → `/`（トップページ・Phase 1 公開準備案内）
+  - `pages/profile.vue` → `/profile`（マイプロフィール・進捗サマリー・復習履歴）
+  - `pages/login.vue`, `pages/register.vue`, `pages/verify-email.vue` → 認証・メール検証画面
+  - `pages/subscription.vue` → `/subscription`（課金一時停止案内・AI利用枠確認画面）
+  - `pages/admin.vue` → `/admin`（管理者ダッシュボード）
 - **ページ設定 (`definePageMeta`)**:
   - レイアウト指定: `definePageMeta({ layout: 'default' })`
   - ミドルウェア指定: `definePageMeta({ middleware: ['auth', 'admin'] })`
-  - `/sql/review` への直接アクセス時は認証ミドルウェアを課さず、未ログイン（ゲスト）でもローカル Cookie ベースで復習一覧・集中特訓を利用可能とする（ログイン時はサーバー同期）。
-- **`/profile` と `/sql/review` の責務分離 & 画面間遷移ガイドライン**:
-  - `/profile` は進捗サマリーと復習リストのブラウジングに特化し、下部セクションで「✅ クリア履歴」「📌 ブックマーク問題」「⚠️ 苦手・要復習問題」の3タブを提供する（リアルタイム SQL 実行・採点環境は埋め込まない）。
-  - `/profile` の各タブ行クリック時は `/sql/:id` へ直接遷移し、「まとめて特訓する」ボタンからはクエリパラメータ付きで `/sql/review?mode=bookmarks` または `/sql/review?mode=mistakes` へ遷移させて集中特訓モードを即時起動する。
-- **注意点（`.md` ファイルの禁止 & 演習画面ラッパー規約）**:
+- **課金導線 & フッター規約**:
+  - 初期検証フェーズ（`runtimeConfig.public.enableBilling === false`）中はヘッダーの `/subscription` リンクを非表示とし、未開放課金への誤導線を防ぐ。
+  - Phase 3 でアプリ内課金を解放する前提として、フッターに法務 4ページ（特定商取引法に基づく表記・利用規約・プライバシーポリシー・お問い合わせ）を整備する（未作成段階ではリンク切れを設置しない）。
+- **注意点（`.md` ファイルの禁止）**:
   - `pages/` ディレクトリ直下に `README.md` やその他の `.md` ファイルを配置してはならない（ビルド時に予期せぬルーティングやプラグイン競合を引き起こす恐れがあるため）。
-  - `pages/sql/` 配下の問題演習ページ（`[[id]].vue`, `random.vue`, `generator.vue`, `review.vue` の特訓モード）は `SqlWorkspace` を活用して構築し、SQL 実行・採点ロジックや子コンポーネントの多重定義を行わない。`/sql/review` の特訓モードでは `hide-navigation="true"` と `#header-extra` スロットを用いる。
   - ページ関連の仕様・ドキュメントは `DOCS/routing/pages-routing-guide.md` に記載する。
 
 ### 関連ドキュメント

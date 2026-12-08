@@ -29,6 +29,7 @@ export default defineNuxtConfig({
     stripeSecretKey: process.env.STRIPE_SECRET_KEY,
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
     stripePriceBasic: process.env.STRIPE_PRICE_BASIC_ID || process.env.STRIPE_PRICE_BASIC || '',
+    enableBilling: process.env.ENABLE_BILLING === 'true',
     // Turso database configuration
     tursoUrl: process.env.TURSO_DATABASE_URL,
     tursoAuthToken: process.env.TURSO_AUTH_TOKEN,
@@ -41,6 +42,7 @@ export default defineNuxtConfig({
     public: {
       apiKey: process.env.NUXT_PUBLIC_API_KEY,
       stripePublishableKey: process.env.NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+      enableBilling: process.env.ENABLE_BILLING === 'true',
     },
   },
   // Security headers configuration - relaxed for development

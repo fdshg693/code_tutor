@@ -21,6 +21,7 @@ const {
     stripeSecretKey: 'sk_test_12345',
     stripeWebhookSecret: 'whsec_test_12345',
     stripePriceBasic: 'price_env_basic_123',
+    enableBilling: false,
   }
 
   const mockUser = {
@@ -150,10 +151,25 @@ describe('Stripe API Handlers', () => {
     mockRuntimeConfig.stripeSecretKey = 'sk_test_12345'
     mockRuntimeConfig.stripeWebhookSecret = 'whsec_test_12345'
     mockRuntimeConfig.stripePriceBasic = 'price_env_basic_123'
+    mockRuntimeConfig.enableBilling = false
   })
 
   describe('create-checkout-session.post', () => {
-    it('creates customer if user has no stripe_customer_id and creates checkout session', async () => {
+    it('returns 503 when enableBilling is false (default paused state)', async () => {
+      const mockEvent = {
+        node: { req: { headers: {} } },
+        _body: { plan: 'basic' },
+      } as any
+
+      await expect(createCheckoutSessionHandler(mockEvent)).rejects.toMatchObject({
+        statusCode: 503,
+      })
+      expect(mockCustomerCreate).not.toHaveBeenCalled()
+      expect(mockSessionCreate).not.toHaveBeenCalled()
+    })
+
+    it('creates customer if user has no stripe_customer_id and creates checkout session when enableBilling is true', async () => {
+      mockRuntimeConfig.enableBilling = true
       mockCustomerCreate.mockResolvedValue({ id: 'cus_new123' })
       mockSessionCreate.mockResolvedValue({
         id: 'cs_test_session_id',
@@ -202,7 +218,8 @@ describe('Stripe API Handlers', () => {
       })
     })
 
-    it('uses existing stripe_customer_id if already present', async () => {
+    it('uses existing stripe_customer_id if already present when enableBilling is true', async () => {
+      mockRuntimeConfig.enableBilling = true
       authMocks.currentUser = {
         ...mockUser,
         stripe_customer_id: 'cus_existing456',
@@ -239,7 +256,8 @@ describe('Stripe API Handlers', () => {
       })
     })
 
-    it('throws error when stripeSecretKey is missing', async () => {
+    it('throws error when stripeSecretKey is missing and enableBilling is true', async () => {
+      mockRuntimeConfig.enableBilling = true
       mockRuntimeConfig.stripeSecretKey = ''
 
       const mockEvent = {
@@ -252,7 +270,24 @@ describe('Stripe API Handlers', () => {
   })
 
   describe('create-portal-session.post', () => {
-    it('creates customer portal session for user with stripe_customer_id', async () => {
+    it('returns 503 when enableBilling is false (default paused state)', async () => {
+      authMocks.currentUser = {
+        ...mockUser,
+        stripe_customer_id: 'cus_existing123',
+      }
+
+      const mockEvent = {
+        node: { req: { headers: {} } },
+      } as any
+
+      await expect(createPortalSessionHandler(mockEvent)).rejects.toMatchObject({
+        statusCode: 503,
+      })
+      expect(mockPortalSessionCreate).not.toHaveBeenCalled()
+    })
+
+    it('creates customer portal session for user with stripe_customer_id when enableBilling is true', async () => {
+      mockRuntimeConfig.enableBilling = true
       authMocks.currentUser = {
         ...mockUser,
         stripe_customer_id: 'cus_existing123',
@@ -283,7 +318,8 @@ describe('Stripe API Handlers', () => {
       })
     })
 
-    it('throws 400 error when user has no stripe_customer_id', async () => {
+    it('throws 400 error when user has no stripe_customer_id and enableBilling is true', async () => {
+      mockRuntimeConfig.enableBilling = true
       authMocks.currentUser = {
         ...mockUser,
         stripe_customer_id: null,
@@ -296,7 +332,8 @@ describe('Stripe API Handlers', () => {
       await expect(createPortalSessionHandler(mockEvent)).rejects.toThrow()
     })
 
-    it('throws error when stripeSecretKey is missing', async () => {
+    it('throws error when stripeSecretKey is missing and enableBilling is true', async () => {
+      mockRuntimeConfig.enableBilling = true
       mockRuntimeConfig.stripeSecretKey = ''
       authMocks.currentUser = {
         ...mockUser,

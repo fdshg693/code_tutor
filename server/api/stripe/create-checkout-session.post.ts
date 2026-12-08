@@ -7,6 +7,15 @@ import { requireAuthUser } from '~/server/utils/auth/guard'
 export default defineEventHandler(async (event) => {
   try {
     const runtimeConfig = useRuntimeConfig()
+
+    if (!runtimeConfig.enableBilling) {
+      throw createError({
+        statusCode: 503,
+        statusMessage: 'Service Unavailable',
+        message: '現在、アプリ内課金機能は初期検証フェーズのため一時停止しています（準備中）',
+      })
+    }
+
     const body = await readBody(event)
     const { priceId, plan } = body || {}
 

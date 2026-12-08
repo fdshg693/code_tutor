@@ -138,6 +138,7 @@
                     <span>👤</span> <span class="font-medium">マイプロフィール</span>
                   </NuxtLink>
                   <NuxtLink
+                    v-if="isBillingEnabled"
                     to="/subscription"
                     class="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-indigo-50 dark:hover:bg-slate-800 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                     @click="isUserMenuOpen = false"
@@ -246,6 +247,7 @@
           管理者画面
         </NuxtLink>
         <NuxtLink
+          v-if="isBillingEnabled"
           to="/subscription"
           class="block px-3 py-2 rounded-lg text-sm text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
           @click="isMobileMenuOpen = false"
@@ -281,7 +283,10 @@ import ThemeToggle from '~/components/ui/ThemeToggle.vue'
 
 const route = useRoute()
 const router = useRouter()
+const runtimeConfig = useRuntimeConfig()
 const { isLoggedIn, username, userProfile, logout } = useAuth()
+
+const isBillingEnabled = computed(() => Boolean(runtimeConfig.public.enableBilling))
 
 const isUserMenuOpen = ref(false)
 const isMobileMenuOpen = ref(false)

@@ -1,6 +1,6 @@
 ---
 trigger: glob
-globs: public/sandbox.html, composables/useSecureJavaScriptExecution.ts, components/SecureJavaScriptEditor.vue, pages/playground.vue
+globs: public/sandbox.html, composables/useSecureJavaScriptExecution.ts, components/SecureJavaScriptEditor.vue
 ---
 
 ## セキュア JavaScript サンドボックス規約

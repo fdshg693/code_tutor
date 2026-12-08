@@ -18,6 +18,9 @@ globs: server/utils/auth/**, server/utils/services/{auth,session,verification,ma
   - 操作ヘルパー: `@server/utils/auth/cookies.ts` (`getSessionIdFromCookie`, `setSessionCookie`, `clearSessionCookie`)
 - **パスワード処理**: 平文保存は厳禁。`AuthService.hashPassword` (bcrypt コスト 10) / `verifyPassword` を使用する。
   - 実装: `@server/utils/services/auth.service.ts`
+- **バックドア禁止 & 正規認証テスト前提**:
+  - テスト用の固定アカウント自動作成・ログインバックドア（旧 `1@gmail.com` / `1234` 等）は Phase 0 で完全撤去済みであり、再導入を厳禁とする。
+  - 統合テスト・E2E テストでは正規のユーザー登録・メール検証済みユーザー、またはテスト専用の DB セットアップを用いる。
 - **サーバー側アクセス制御**: API ルートでは以下のハンドラーまたはガードを必ず使用する。
   - 認証必須 API: `defineAuthEventHandler((event, user) => ...)` または `requireAuthUser(event)`
   - 管理者専用 API: `defineAdminEventHandler((event, user) => ...)` または `requireAdminUser(event)`

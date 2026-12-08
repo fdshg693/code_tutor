@@ -22,12 +22,12 @@ flowchart LR
 
 ## 2. フェーズ別アクション計画
 
-### Phase 0: 商用・セキュリティ最低限の止血（Week 1 / 5〜8時間）
-- [ ] `server/api/login.post.ts` のテストバックドア（`1@gmail.com` / `1234`）を即時削除
-- [ ] 不要ドメイン資産（`/quiz`, `/playground`, `/sql/*`, `/api/generate-question`, `/api/ai-quiz`, `alasql` 等）の撤去またはルート隔離を実施
-- [ ] `iac/__main__.py`（および `.env.example`）の欠落環境変数を補完
-- [ ] AI モデル ID の正規化（`gpt-4o-mini` 等へ明示固定）、入力文字数制限、検証・API 成功後のアトミックなクォータ消費へ修正
-- [ ] 初期検証フェーズではアプリ内 Stripe 課金を一時停止（テスト決済表記・誇大コピーを除去）し、課金解放前に法務 4ページを整備する前提で整理
+### Phase 0: 商用・セキュリティ最低限の止血（Week 1 / 5〜8時間） ✅ 完了
+- [x] `server/api/login.post.ts` のテストバックドア（`1@gmail.com` / `1234`）を即時削除
+- [x] 不要ドメイン資産（`/quiz`, `/playground`, `/sql/*`, `/api/generate-question`, `/api/ai-quiz`, `alasql` 等）の撤去またはルート隔離を実施
+- [x] `iac/__main__.py`（および `.env.example`）の欠落環境変数を補完
+- [x] AI モデル ID の正規化（`gpt-6-luna` へ完全統一・他モデル一切不使用）、入力文字数制限、検証・API 成功後のアトミックなクォータ消費へ修正
+- [x] 初期検証フェーズではアプリ内 Stripe 課金を一時停止（`ENABLE_BILLING=false`、テスト決済表記・誇大コピーを除去）し、課金解放前に法務 4ページを整備する前提で整理＋ルール/ドキュメント同期
 
 ### Phase 1: MVP 構築＆実 AI エージェント問題 5〜10件投入（Week 2〜4 / 15〜25時間）
 - [ ] マルチファイル／Git 差分ケースのディレクトリ規約（`content/review-cases/<case-id>/`）を確定し、`import.meta.glob(..., { eager: true, query: '?raw' })` ベースの静的ローダーを実装（`rubric.md` はサーバー側のみ参照）
