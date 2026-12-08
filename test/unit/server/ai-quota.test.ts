@@ -1,13 +1,54 @@
 // test/unit/server/ai-quota.test.ts
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import Database from 'better-sqlite3'
 import {
   AI_QUOTA_LIMITS,
   calculateNextResetTime,
   getAiQuotaStatus,
-  checkAndConsumeAiQuota,
+  assertAiQuotaAvailable,
+  consumeAiQuotaAfterSuccess,
 } from '~/server/utils/ai/quota'
-import type { IDatabaseAdapter } from '~/server/utils/db/interfaces'
+import { BaseDatabaseAdapter } from '~/server/utils/db/base-adapter'
+import type { IDatabaseAdapter, QueryResult } from '~/server/utils/db/interfaces'
 import type { UserData } from '~/server/utils/db/types'
+
+class InMemorySqliteAdapter extends BaseDatabaseAdapter {
+  private db: Database.Database
+
+  constructor() {
+    super()
+    this.db = new Database(':memory:')
+  }
+
+  async init(): Promise<void> {
+    await this.initSchema()
+  }
+
+  protected async queryOne<T = unknown>(sql: string, params: unknown[] = []): Promise<T | null> {
+    const row = this.db.prepare(sql).get(...params)
+    return (row as T) ?? null
+  }
+
+  protected async queryAll<T = unknown>(sql: string, params: unknown[] = []): Promise<T[]> {
+    return this.db.prepare(sql).all(...params) as T[]
+  }
+
+  protected async execute(sql: string, params: unknown[] = []): Promise<QueryResult> {
+    const result = this.db.prepare(sql).run(...params)
+    return {
+      rowsAffected: result.changes,
+      lastInsertRowid: result.lastInsertRowid,
+    }
+  }
+
+  protected async execRaw(sql: string): Promise<void> {
+    this.db.exec(sql)
+  }
+
+  close(): void {
+    this.db.close()
+  }
+}
 
 describe('AI Usage Quota Guard & Reset Logic', () => {
   let mockAdapter: IDatabaseAdapter
@@ -20,13 +61,28 @@ describe('AI Usage Quota Guard & Reset Logic', () => {
       getUserByStripeCustomerId: vi.fn(),
       getAllUsers: vi.fn(),
       updateUser: vi.fn(),
+      consumeAiQuotaAtomically: vi.fn(),
       deleteUser: vi.fn(),
       saveProgress: vi.fn(),
       getUserProgress: vi.fn(),
       clearUserProgress: vi.fn(),
+      addBookmark: vi.fn(),
+      removeBookmark: vi.fn(),
+      getUserBookmarks: vi.fn(),
+      isBookmarked: vi.fn(),
+      clearUserBookmarks: vi.fn(),
+      recordMistake: vi.fn(),
+      resolveMistake: vi.fn(),
+      getUserMistakes: vi.fn(),
+      clearUserMistakes: vi.fn(),
       createSession: vi.fn(),
       getSession: vi.fn(),
       deleteSession: vi.fn(),
+      createVerificationToken: vi.fn(),
+      getVerificationTokenByHash: vi.fn(),
+      deleteVerificationTokensByUserId: vi.fn(),
+      deleteExpiredVerificationTokens: vi.fn(),
+      verifyUserEmail: vi.fn(),
       isStripeEventProcessed: vi.fn(),
       markStripeEventProcessed: vi.fn(),
       close: vi.fn(),
@@ -138,8 +194,8 @@ describe('AI Usage Quota Guard & Reset Logic', () => {
     })
   })
 
-  describe('checkAndConsumeAiQuota', () => {
-    it('should increment usage count and return updated quota info', async () => {
+  describe('assertAiQuotaAvailable (pre-check without consumption)', () => {
+    it('should return current quota info without modifying database', async () => {
       const futureResetAt = Date.now() + 1000 * 60 * 60 * 24 * 10
       const user: UserData = {
         id: 1,
@@ -154,23 +210,18 @@ describe('AI Usage Quota Guard & Reset Logic', () => {
       }
 
       vi.mocked(mockAdapter.getUserById).mockResolvedValue(user)
-      vi.mocked(mockAdapter.updateUser).mockResolvedValue(true)
 
-      const result = await checkAndConsumeAiQuota(user, mockAdapter)
+      const result = await assertAiQuotaAvailable(user, mockAdapter)
 
-      expect(result.usageCount).toBe(6)
+      expect(result.usageCount).toBe(5)
       expect(result.limit).toBe(50)
-      expect(result.remaining).toBe(44)
-      expect(result.tier).toBe('free')
+      expect(result.remaining).toBe(45)
       expect(result.isLimitReached).toBe(false)
-
-      expect(mockAdapter.updateUser).toHaveBeenCalledWith(1, {
-        ai_usage_count: 6,
-        ai_usage_reset_at: futureResetAt,
-      })
+      expect(mockAdapter.updateUser).not.toHaveBeenCalled()
+      expect(mockAdapter.consumeAiQuotaAtomically).not.toHaveBeenCalled()
     })
 
-    it('should throw 429 error when Free quota (50) is exceeded', async () => {
+    it('should throw 429 without legacy subscription pricing copy when Free quota is exceeded', async () => {
       const futureResetAt = Date.now() + 1000 * 60 * 60 * 24 * 10
       const user: UserData = {
         id: 1,
@@ -186,39 +237,21 @@ describe('AI Usage Quota Guard & Reset Logic', () => {
 
       vi.mocked(mockAdapter.getUserById).mockResolvedValue(user)
 
-      await expect(checkAndConsumeAiQuota(user, mockAdapter)).rejects.toMatchObject({
-        statusCode: 429,
-        statusMessage: 'Too Many Requests',
+      await expect(assertAiQuotaAvailable(user, mockAdapter)).rejects.toSatisfy((err: any) => {
+        expect(err.statusCode).toBe(429)
+        expect(err.statusMessage).toBe('Too Many Requests')
+        expect(err.message).not.toContain('Basicプラン')
+        expect(err.message).not.toContain('¥300')
+        return true
       })
 
-      expect(mockAdapter.updateUser).not.toHaveBeenCalled()
+      expect(mockAdapter.consumeAiQuotaAtomically).not.toHaveBeenCalled()
     })
+  })
 
-    it('should throw 429 error when Basic quota (1000) is exceeded', async () => {
+  describe('consumeAiQuotaAfterSuccess (atomic consumption)', () => {
+    it('should atomically increment usage count and return updated quota info', async () => {
       const futureResetAt = Date.now() + 1000 * 60 * 60 * 24 * 10
-      const user: UserData = {
-        id: 2,
-        email: 'basic@example.com',
-        username: 'basicuser',
-        is_admin: false,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        subscription_tier: 'basic',
-        subscription_status: 'active',
-        ai_usage_count: 1000,
-        ai_usage_reset_at: futureResetAt,
-      }
-
-      vi.mocked(mockAdapter.getUserById).mockResolvedValue(user)
-
-      await expect(checkAndConsumeAiQuota(user, mockAdapter)).rejects.toMatchObject({
-        statusCode: 429,
-        statusMessage: 'Too Many Requests',
-      })
-    })
-
-    it('should reset count to 0 and increment to 1 if reset time has passed', async () => {
-      const pastResetAt = Date.now() - 1000 * 60 * 60 * 24 // 1 day ago
       const user: UserData = {
         id: 1,
         email: 'test@example.com',
@@ -227,19 +260,111 @@ describe('AI Usage Quota Guard & Reset Logic', () => {
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         subscription_tier: 'free',
-        ai_usage_count: 50, // was at limit previously
-        ai_usage_reset_at: pastResetAt,
+        ai_usage_count: 5,
+        ai_usage_reset_at: futureResetAt,
       }
 
       vi.mocked(mockAdapter.getUserById).mockResolvedValue(user)
-      vi.mocked(mockAdapter.updateUser).mockResolvedValue(true)
+      vi.mocked(mockAdapter.consumeAiQuotaAtomically).mockResolvedValue(true)
 
-      const result = await checkAndConsumeAiQuota(user, mockAdapter)
+      const result = await consumeAiQuotaAfterSuccess(user, mockAdapter)
+
+      expect(result.usageCount).toBe(6)
+      expect(result.limit).toBe(50)
+      expect(result.remaining).toBe(44)
+      expect(result.tier).toBe('free')
+      expect(result.isLimitReached).toBe(false)
+      expect(mockAdapter.consumeAiQuotaAtomically).toHaveBeenCalledWith(
+        1,
+        50,
+        expect.any(Number),
+        expect.any(Number),
+      )
+    })
+
+    it('should throw 429 when concurrent request already exhausted the quota', async () => {
+      const futureResetAt = Date.now() + 1000 * 60 * 60 * 24 * 10
+      const user: UserData = {
+        id: 1,
+        email: 'test@example.com',
+        username: 'testuser',
+        is_admin: false,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        subscription_tier: 'free',
+        ai_usage_count: 49,
+        ai_usage_reset_at: futureResetAt,
+      }
+
+      vi.mocked(mockAdapter.getUserById).mockResolvedValue(user)
+      vi.mocked(mockAdapter.consumeAiQuotaAtomically).mockResolvedValue(false)
+
+      await expect(consumeAiQuotaAfterSuccess(user, mockAdapter)).rejects.toMatchObject({
+        statusCode: 429,
+        statusMessage: 'Too Many Requests',
+      })
+    })
+  })
+
+  describe('BaseDatabaseAdapter.consumeAiQuotaAtomically (SQLite integration)', () => {
+    let db: InMemorySqliteAdapter
+
+    beforeEach(async () => {
+      db = new InMemorySqliteAdapter()
+      await db.init()
+    })
+
+    afterEach(() => {
+      db.close()
+    })
+
+    it('should prevent count from exceeding limit under concurrent consumption at boundary', async () => {
+      const user = await db.createUser('race@example.com', 'raceuser', 'hash', false, true)
+      const now = new Date('2026-05-15T10:30:00.000Z')
+      const futureResetAt = new Date('2026-06-01T00:00:00.000Z').getTime()
+
+      await db.updateUser(user.id, {
+        ai_usage_count: 49,
+        ai_usage_reset_at: futureResetAt,
+      })
+
+      const [first, second] = await Promise.allSettled([
+        consumeAiQuotaAfterSuccess(user, db, now),
+        consumeAiQuotaAfterSuccess(user, db, now),
+      ])
+
+      const fulfilled = [first, second].filter(r => r.status === 'fulfilled')
+      const rejected = [first, second].filter(r => r.status === 'rejected')
+
+      expect(fulfilled).toHaveLength(1)
+      expect(rejected).toHaveLength(1)
+      expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({
+        statusCode: 429,
+      })
+
+      const updated = await db.getUserById(user.id)
+      expect(updated?.ai_usage_count).toBe(50)
+    })
+
+    it('should reset count to 1 atomically when reset_at has passed', async () => {
+      const user = await db.createUser('reset@example.com', 'resetuser', 'hash', false, true)
+      const now = new Date('2026-06-02T00:00:00.000Z')
+      const pastResetAt = new Date('2026-06-01T00:00:00.000Z').getTime()
+
+      await db.updateUser(user.id, {
+        ai_usage_count: 50,
+        ai_usage_reset_at: pastResetAt,
+      })
+
+      const result = await consumeAiQuotaAfterSuccess(user, db, now)
 
       expect(result.usageCount).toBe(1)
-      expect(result.limit).toBe(50)
       expect(result.remaining).toBe(49)
       expect(result.isLimitReached).toBe(false)
+
+      const updated = await db.getUserById(user.id)
+      expect(updated?.ai_usage_count).toBe(1)
+      expect(updated?.ai_usage_reset_at).toBe(Date.UTC(2026, 6, 1, 0, 0, 0, 0))
     })
   })
 })

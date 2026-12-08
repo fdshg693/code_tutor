@@ -1,14 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { askSqlQuizAssistantService } from '~/server/utils/ai/services'
+import { callOpenAIWithMeta } from '~/server/utils/ai/client'
 
-// callOpenAI のモック
+// callOpenAIWithMeta のモック
 vi.mock('~/server/utils/ai/client', () => ({
-  callOpenAI: vi.fn().mockImplementation(async (params) => {
+  callOpenAIWithMeta: vi.fn().mockImplementation(async (params) => {
     if (params.mockResponse) {
-      return params.mockResponse(params.userPrompt, params.context)
+      return {
+        text: params.mockResponse(params.userPrompt, params.context),
+        usedMock: false,
+      }
     }
-    return 'モック回答です。'
+    return {
+      text: 'モック回答です。',
+      usedMock: false,
+    }
   }),
+  callOpenAI: vi.fn(),
   callOpenAIJson: vi.fn(),
 }))
 
@@ -37,9 +45,36 @@ describe('Server AI Services - askSqlQuizAssistantService', () => {
 
       expect(result.error).toBeUndefined()
       expect(result.response).toBeDefined()
+      expect(result.usedMock).toBe(false)
       expect(result.response).not.toContain('SQLに関する質問のみ受け付けています')
     },
   )
+
+  it('should propagate usedMock: true when client returns mock response', async () => {
+    vi.mocked(callOpenAIWithMeta).mockResolvedValueOnce({
+      text: 'モック応答',
+      usedMock: true,
+    })
+
+    const result = await askSqlQuizAssistantService({
+      userPrompt: 'SELECT文を教えて',
+    })
+
+    expect(result.error).toBeUndefined()
+    expect(result.response).toBe('モック応答')
+    expect(result.usedMock).toBe(true)
+  })
+
+  it('should return error when real API call throws', async () => {
+    vi.mocked(callOpenAIWithMeta).mockRejectedValueOnce(new Error('OpenAI API timeout'))
+
+    const result = await askSqlQuizAssistantService({
+      userPrompt: 'SELECT文を教えて',
+    })
+
+    expect(result.response).toBe('')
+    expect(result.error).toBe('OpenAI API timeout')
+  })
 
   it('should reject prompt injection attempts', async () => {
     const result = await askSqlQuizAssistantService({

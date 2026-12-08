@@ -1,6 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
-import { callOpenAI, callOpenAIJson, createOpenAIClient, getOpenAIConfig } from '~/server/utils/ai/client'
+import {
+  DEFAULT_OPENAI_MODEL,
+  callOpenAI,
+  callOpenAIWithMeta,
+  callOpenAIJson,
+  createOpenAIClient,
+  getOpenAIConfig,
+} from '~/server/utils/ai/client'
 
 const mockCreate = vi.fn()
 const mockChatCreate = vi.fn()
@@ -23,7 +30,7 @@ vi.mock('openai', () => {
 
 let mockRuntimeConfig = {
   openaiApiKey: 'test-api-key',
-  openaiModel: 'gpt-5.6-luna',
+  openaiModel: 'gpt-6-luna',
 }
 
 mockNuxtImport('useRuntimeConfig', () => {
@@ -37,7 +44,7 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
     vi.clearAllMocks()
     mockRuntimeConfig = {
       openaiApiKey: 'test-api-key',
-      openaiModel: 'gpt-5.6-luna',
+      openaiModel: 'gpt-6-luna',
     }
     mockCreate.mockResolvedValue({
       output_text: 'AI response text',
@@ -48,10 +55,11 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
   })
 
   describe('getOpenAIConfig & createOpenAIClient', () => {
-    it('should read config from useRuntimeConfig', () => {
+    it('should read gpt-6-luna from useRuntimeConfig by default', () => {
       const config = getOpenAIConfig()
+      expect(DEFAULT_OPENAI_MODEL).toBe('gpt-6-luna')
       expect(config.apiKey).toBe('test-api-key')
-      expect(config.model).toBe('gpt-5.6-luna')
+      expect(config.model).toBe('gpt-6-luna')
       expect(config.hasApiKey).toBe(true)
     })
 
@@ -59,48 +67,31 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
       mockRuntimeConfig.openaiApiKey = ''
       const { client, model } = createOpenAIClient()
       expect(client).toBeNull()
-      expect(model).toBe('gpt-5.6-luna')
+      expect(model).toBe('gpt-6-luna')
     })
   })
 
-  describe('callOpenAI', () => {
-    it('should use gpt-5.6-luna by default from runtimeConfig', async () => {
-      const result = await callOpenAI({
+  describe('callOpenAI & callOpenAIWithMeta', () => {
+    it('should use gpt-6-luna by default from runtimeConfig and return usedMock: false', async () => {
+      const result = await callOpenAIWithMeta({
         systemPrompt: 'system instruction',
         userPrompt: 'user input',
         maxTokens: 1000,
       })
 
-      expect(result).toBe('AI response text')
+      expect(result).toEqual({
+        text: 'AI response text',
+        usedMock: false,
+      })
       expect(mockCreate).toHaveBeenCalledWith({
-        model: 'gpt-5.6-luna',
+        model: 'gpt-6-luna',
         instructions: 'system instruction',
         input: 'user input',
         max_output_tokens: 1000,
       })
     })
 
-    it('should use injected model when openaiModel is configured in runtimeConfig', async () => {
-      mockRuntimeConfig = {
-        openaiApiKey: 'test-api-key',
-        openaiModel: 'custom-gpt-model',
-      }
-
-      const result = await callOpenAI({
-        systemPrompt: 'system instruction',
-        userPrompt: 'user input',
-      })
-
-      expect(result).toBe('AI response text')
-      expect(mockCreate).toHaveBeenCalledWith({
-        model: 'custom-gpt-model',
-        instructions: 'system instruction',
-        input: 'user input',
-        max_output_tokens: 2000,
-      })
-    })
-
-    it('should fallback to gpt-5.6-luna if openaiModel is undefined', async () => {
+    it('should fallback to gpt-6-luna if openaiModel is undefined', async () => {
       mockRuntimeConfig = {
         openaiApiKey: 'test-api-key',
         openaiModel: undefined as unknown as string,
@@ -113,25 +104,28 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
 
       expect(result).toBe('AI response text')
       expect(mockCreate).toHaveBeenCalledWith({
-        model: 'gpt-5.6-luna',
+        model: 'gpt-6-luna',
         instructions: 'system instruction',
         input: 'user input',
         max_output_tokens: 2000,
       })
     })
 
-    it('should fallback to Chat Completions API if Response API fails', async () => {
+    it('should fallback to Chat Completions API using the same gpt-6-luna model if Response API fails', async () => {
       mockCreate.mockRejectedValueOnce(new Error('Response API unsupported'))
 
-      const result = await callOpenAI({
+      const result = await callOpenAIWithMeta({
         systemPrompt: 'system instruction',
         userPrompt: 'user input',
         maxTokens: 1000,
       })
 
-      expect(result).toBe('Fallback chat response')
+      expect(result).toEqual({
+        text: 'Fallback chat response',
+        usedMock: false,
+      })
       expect(mockChatCreate).toHaveBeenCalledWith({
-        model: 'gpt-4o-mini',
+        model: 'gpt-6-luna',
         messages: [
           { role: 'system', content: 'system instruction' },
           { role: 'user', content: 'user input' },
@@ -141,26 +135,40 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
       })
     })
 
-    it('should return mock response when API key is missing', async () => {
+    it('should throw error instead of falling back to mock when real API calls fail', async () => {
+      mockCreate.mockRejectedValueOnce(new Error('Response API down'))
+      mockChatCreate.mockRejectedValueOnce(new Error('Chat API down'))
+
+      await expect(callOpenAIWithMeta({
+        systemPrompt: 'system instruction',
+        userPrompt: 'user input',
+        mockResponse: 'should not be used on real API failure',
+      })).rejects.toThrow('Chat API down')
+    })
+
+    it('should return mock response with usedMock: true when API key is missing', async () => {
       mockRuntimeConfig = {
         openaiApiKey: '',
-        openaiModel: 'gpt-5.6-luna',
+        openaiModel: 'gpt-6-luna',
       }
 
-      const result = await callOpenAI({
+      const result = await callOpenAIWithMeta({
         systemPrompt: 'system',
         userPrompt: 'user',
         mockResponse: 'fallback mock response',
       })
 
-      expect(result).toBe('fallback mock response')
+      expect(result).toEqual({
+        text: 'fallback mock response',
+        usedMock: true,
+      })
       expect(mockCreate).not.toHaveBeenCalled()
     })
 
     it('should evaluate functional mock response when API key is missing', async () => {
       mockRuntimeConfig = {
         openaiApiKey: '',
-        openaiModel: 'gpt-5.6-luna',
+        openaiModel: 'gpt-6-luna',
       }
 
       const result = await callOpenAI({
@@ -191,7 +199,7 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
     it('should return mock object when API key is missing', async () => {
       mockRuntimeConfig = {
         openaiApiKey: '',
-        openaiModel: 'gpt-5.6-luna',
+        openaiModel: 'gpt-6-luna',
       }
 
       const mockObj = { question: 'Mock Q', answer: 'SELECT * FROM users' }

@@ -7,7 +7,7 @@ status: implementing-in-progress
 
 - [x] [01-remove-auth-backdoor-and-iac-env.md](01-remove-auth-backdoor-and-iac-env.md) — テスト用ログインバックドア除去＋IaC/環境変数テンプレート補完
 - [x] [02-retire-legacy-domain-assets.md](02-retire-legacy-domain-assets.md) — SQL・脳トレ・生成系など不要ドメイン資産の撤去と残存画面の整合化
-- [ ] [03-harden-ai-client-and-quota.md](03-harden-ai-client-and-quota.md) — AIモデルID正規化・入力長制限・検証＆API成功後のアトミックなクォータ消費
+- [x] [03-harden-ai-client-and-quota.md](03-harden-ai-client-and-quota.md) — AIモデルID正規化・入力長制限・検証＆API成功後のアトミックなクォータ消費
 - [ ] [04-pause-billing-and-sync-docs.md](04-pause-billing-and-sync-docs.md) — アプリ内Stripe課金一時停止・誇大コピー除去・法務前提整理＋ルール/ドキュメント同期
 
 # Phase 0: ピボット前の商用・セキュリティ止血＆土台整理 実装プラン - 概要

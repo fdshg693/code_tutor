@@ -98,7 +98,7 @@ npm install
 ```env
 # OpenAI API（AI機能用）
 OPENAI_API_KEY=your_openai_api_key_here
-OPENAI_MODEL=gpt-5.6-luna  # オプション（デフォルト: gpt-5.6-luna）
+OPENAI_MODEL=gpt-6-luna  # オプション（デフォルト: gpt-6-luna）
 
 # Stripe決済（サブスクリプション機能用）
 STRIPE_SECRET_KEY=your_stripe_secret_key

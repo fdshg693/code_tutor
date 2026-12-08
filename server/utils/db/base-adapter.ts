@@ -338,6 +338,37 @@ export abstract class BaseDatabaseAdapter implements IDatabaseAdapter {
     return result.rowsAffected > 0
   }
 
+  async consumeAiQuotaAtomically(
+    userId: number,
+    limit: number,
+    nowMs: number,
+    nextResetAtMs: number,
+  ): Promise<boolean> {
+    const nowIso = new Date(nowMs).toISOString()
+    const result = await this.execute(
+      `UPDATE users
+       SET
+         ai_usage_count = CASE
+           WHEN ai_usage_reset_at IS NULL OR ai_usage_reset_at <= ? THEN 1
+           ELSE COALESCE(ai_usage_count, 0) + 1
+         END,
+         ai_usage_reset_at = CASE
+           WHEN ai_usage_reset_at IS NULL OR ai_usage_reset_at <= ? THEN ?
+           ELSE ai_usage_reset_at
+         END,
+         updated_at = ?
+       WHERE id = ?
+         AND (
+           CASE
+             WHEN ai_usage_reset_at IS NULL OR ai_usage_reset_at <= ? THEN 0
+             ELSE COALESCE(ai_usage_count, 0)
+           END
+         ) < ?`,
+      [nowMs, nowMs, nextResetAtMs, nowIso, userId, nowMs, limit],
+    )
+    return result.rowsAffected > 0
+  }
+
   async deleteUser(id: number): Promise<boolean> {
     await this.clearUserProgress(id)
     await this.clearUserBookmarks(id)

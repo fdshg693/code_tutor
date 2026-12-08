@@ -67,6 +67,15 @@ export interface AIResponse {
   error?: string
   /** 検証警告がある場合 */
   warnings?: string[]
+  /** APIキー未設定によるモック応答かどうか */
+  usedMock?: boolean
+}
+
+export interface CallOpenAIResult {
+  /** AI応答テキスト */
+  text: string
+  /** APIキー未設定によるモック応答かどうか */
+  usedMock: boolean
 }
 
 export interface CallOpenAIOptions {

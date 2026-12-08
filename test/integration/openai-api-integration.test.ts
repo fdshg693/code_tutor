@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect } from 'vitest'
+import { AI_INPUT_LIMITS, validateOpenAIRequestBody } from '~/server/utils/ai/validation'
 
 describe('OpenAI API Integration Tests', () => {
   // Test the validation function directly instead of the full API handler
@@ -188,6 +189,24 @@ describe('OpenAI API Integration Tests', () => {
     expect(mockResponse).toContain('SELECT * FROM users')
     expect(mockResponse).toContain('ユーザー一覧を取得')
     expect(mockResponse).toContain('SQLの確認')
+  })
+
+  it('should enforce server-side input length limits via validateOpenAIRequestBody', () => {
+    expect(validateOpenAIRequestBody({
+      prompt: 'a'.repeat(AI_INPUT_LIMITS.USER_PROMPT_MAX_LENGTH),
+      analysisCode: 'b'.repeat(AI_INPUT_LIMITS.CODE_MAX_LENGTH),
+    })).toMatchObject({
+      prompt: 'a'.repeat(AI_INPUT_LIMITS.USER_PROMPT_MAX_LENGTH),
+      analysisCode: 'b'.repeat(AI_INPUT_LIMITS.CODE_MAX_LENGTH),
+    })
+
+    expect(() => validateOpenAIRequestBody({
+      prompt: 'a'.repeat(AI_INPUT_LIMITS.USER_PROMPT_MAX_LENGTH + 1),
+    })).toThrow()
+
+    expect(() => validateOpenAIRequestBody({
+      userPrompt: 12345 as unknown as string,
+    })).toThrow()
   })
 
   it('should validate API request structure', () => {

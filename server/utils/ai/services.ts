@@ -11,7 +11,7 @@ import {
   generateSqlQuizMock,
   generateSqlAnalysisMock,
 } from './prompts'
-import { callOpenAI } from './client'
+import { callOpenAIWithMeta } from './client'
 import { SqlAnalysisGenre } from './types'
 import type { AIResponse } from './types'
 
@@ -42,11 +42,11 @@ export async function askSqlQuizAssistantService(params: {
   })
 
   try {
-    const rawAiResponse = await callOpenAI({
+    const aiResult = await callOpenAIWithMeta({
       systemPrompt: SQL_QUIZ_SYSTEM_PROMPT,
       userPrompt: enrichedPrompt,
       maxTokens: 2000,
-      mockResponse: (p, ctx) => generateSqlQuizMock(rawUserPrompt, {
+      mockResponse: () => generateSqlQuizMock(rawUserPrompt, {
         sqlQuery: params.sqlQuery,
         question: params.question,
         userPrompt: rawUserPrompt,
@@ -59,14 +59,16 @@ export async function askSqlQuizAssistantService(params: {
     })
 
     return {
-      response: rawAiResponse,
+      response: aiResult.text,
+      usedMock: aiResult.usedMock,
     }
   }
-  catch (error: any) {
+  catch (error: unknown) {
     console.error('Error in askSqlQuizAssistantService:', error)
+    const message = error instanceof Error ? error.message : 'AIからの応答取得に失敗しました。'
     return {
       response: '',
-      error: error?.message || 'AIからの応答取得に失敗しました。',
+      error: message,
     }
   }
 }
@@ -116,11 +118,11 @@ export async function analyzeSqlAssistantService(params: {
   )
 
   try {
-    const rawAiResponse = await callOpenAI({
+    const aiResult = await callOpenAIWithMeta({
       systemPrompt,
       userPrompt: enrichedPrompt,
       maxTokens,
-      mockResponse: (p, ctx) => generateSqlAnalysisMock(params.userPrompt, params.genre, {
+      mockResponse: () => generateSqlAnalysisMock(params.userPrompt, params.genre, {
         analysisCode: params.analysisCode,
         question: params.question,
       }),
@@ -132,14 +134,16 @@ export async function analyzeSqlAssistantService(params: {
     })
 
     return {
-      response: rawAiResponse,
+      response: aiResult.text,
+      usedMock: aiResult.usedMock,
     }
   }
-  catch (error: any) {
+  catch (error: unknown) {
     console.error('Error in analyzeSqlAssistantService:', error)
+    const message = error instanceof Error ? error.message : 'AI分析の実行に失敗しました。'
     return {
       response: '',
-      error: error?.message || 'AI分析の実行に失敗しました。',
+      error: message,
     }
   }
 }

@@ -91,69 +91,115 @@ export function getAiQuotaStatus(user: Partial<UserData>, now: Date = new Date()
   }
 }
 
+function createQuotaExceededError(status: {
+  tier: SubscriptionTier
+  limit: number
+  usageCount: number
+  resetAt: number
+}) {
+  const formattedResetDate = new Date(status.resetAt).toLocaleDateString('ja-JP', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
+
+  const message = `今月のAI利用可能枠（${status.limit}回）の上限に達しました。次回リセット日（${formattedResetDate}）以降に再度ご利用いただけます。`
+
+  return createError({
+    statusCode: 429,
+    statusMessage: 'Too Many Requests',
+    message,
+    data: {
+      code: 'AI_QUOTA_EXCEEDED',
+      tier: status.tier,
+      limit: status.limit,
+      usageCount: status.usageCount,
+      remaining: 0,
+      resetAt: status.resetAt,
+    },
+  })
+}
+
 /**
- * AI 利用枠をチェックし、利用枠を 1 消費します。
+ * AI 利用枠の上限到達有無を事前チェックします（クォータは消費しません）。
  * 上限に達している場合は 429 Too Many Requests エラーをスローします。
  *
  * @param user 対象ユーザーデータ
  * @param db データベースアダプター（テスト用モック注入可能）
- * @returns 消費後の最新 AI クォータ情報
+ * @param now 基準日時（デフォルト: 現在時刻）
+ * @returns 現在の AI クォータ情報
  */
-export async function checkAndConsumeAiQuota(
+export async function assertAiQuotaAvailable(
   user: UserData,
   db: IDatabaseAdapter = defaultDatabase,
+  now: Date = new Date(),
 ): Promise<AiQuotaInfo> {
-  // 最新のユーザーデータを取得
   const currentUser = (await db.getUserById(user.id)) || user
-  const status = getAiQuotaStatus(currentUser)
+  const status = getAiQuotaStatus(currentUser, now)
 
-  // リセット対象の場合はまずDBを初期化
-  if (status.shouldReset) {
-    await db.updateUser(currentUser.id, {
-      ai_usage_count: 0,
-      ai_usage_reset_at: status.resetAt,
-    })
-  }
-
-  // 上限到達チェック
   if (status.isLimitReached) {
-    const formattedResetDate = new Date(status.resetAt).toLocaleDateString('ja-JP', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
+    throw createQuotaExceededError(status)
+  }
 
-    const message = status.tier === 'free'
-      ? `今月のAI利用可能枠（${status.limit}回）の上限に達しました。Basicプラン（¥300/月）にアップグレードすると月1,000回まで利用できます。`
-      : `今月のAI利用可能枠（${status.limit}回）の上限に達しました。次回更新日（${formattedResetDate}）にリセットされます。`
+  return {
+    usageCount: status.usageCount,
+    limit: status.limit,
+    remaining: status.remaining,
+    resetAt: status.resetAt,
+    tier: status.tier,
+    isLimitReached: false,
+  }
+}
 
-    throw createError({
-      statusCode: 429,
-      statusMessage: 'Too Many Requests',
-      message,
-      data: {
-        code: 'AI_QUOTA_EXCEEDED',
-        tier: status.tier,
-        limit: status.limit,
-        usageCount: status.usageCount,
-        remaining: 0,
-        resetAt: status.resetAt,
-      },
+/**
+ * 実 OpenAI API の正常完了後に、DB の条件付き単一 UPDATE で利用枠を 1 アトミック消費します。
+ * 並行リクエスト等によりすでに上限到達済みの場合は 429 Too Many Requests をスローし、
+ * カウントが上限を超えて増加しないことを保証します。
+ *
+ * @param user 対象ユーザーデータ
+ * @param db データベースアダプター（テスト用モック注入可能）
+ * @param now 基準日時（デフォルト: 現在時刻）
+ * @returns 消費後の最新 AI クォータ情報
+ */
+export async function consumeAiQuotaAfterSuccess(
+  user: UserData,
+  db: IDatabaseAdapter = defaultDatabase,
+  now: Date = new Date(),
+): Promise<AiQuotaInfo> {
+  const currentUser = (await db.getUserById(user.id)) || user
+  const status = getAiQuotaStatus(currentUser, now)
+  const nextResetAt = calculateNextResetTime(currentUser, now)
+
+  const consumed = await db.consumeAiQuotaAtomically(
+    currentUser.id,
+    status.limit,
+    now.getTime(),
+    nextResetAt,
+  )
+
+  if (!consumed) {
+    const latestUser = (await db.getUserById(currentUser.id)) || currentUser
+    const latestStatus = getAiQuotaStatus(latestUser, now)
+    throw createQuotaExceededError({
+      tier: latestStatus.tier,
+      limit: latestStatus.limit,
+      usageCount: Math.max(latestStatus.usageCount, latestStatus.limit),
+      resetAt: latestStatus.resetAt,
     })
   }
 
-  // 利用カウントを 1 消費
-  const newCount = status.usageCount + 1
-  await db.updateUser(currentUser.id, {
-    ai_usage_count: newCount,
-    ai_usage_reset_at: status.resetAt,
-  })
+  const updatedUser = await db.getUserById(currentUser.id)
+  const latestStatus = updatedUser ? getAiQuotaStatus(updatedUser, now) : null
+  const newCount = latestStatus && latestStatus.usageCount > status.usageCount
+    ? latestStatus.usageCount
+    : Math.min(status.limit, status.usageCount + 1)
+  const resetAt = status.shouldReset ? nextResetAt : (latestStatus?.resetAt ?? status.resetAt)
 
   return {
     usageCount: newCount,
     limit: status.limit,
     remaining: Math.max(0, status.limit - newCount),
-    resetAt: status.resetAt,
+    resetAt,
     tier: status.tier,
     isLimitReached: newCount >= status.limit,
   }

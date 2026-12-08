@@ -25,7 +25,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     // サーバサイド専用のキー
     openaiApiKey: process.env.OPENAI_API_KEY,
-    openaiModel: process.env.OPENAI_MODEL || 'gpt-5.6-luna',
+    openaiModel: process.env.OPENAI_MODEL || 'gpt-6-luna',
     stripeSecretKey: process.env.STRIPE_SECRET_KEY,
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
     stripePriceBasic: process.env.STRIPE_PRICE_BASIC_ID || process.env.STRIPE_PRICE_BASIC || '',

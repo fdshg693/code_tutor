@@ -1,22 +1,27 @@
 import OpenAI from 'openai'
-import type { CallOpenAIOptions, CallOpenAIJsonOptions } from './types'
+import type { CallOpenAIOptions, CallOpenAIJsonOptions, CallOpenAIResult } from './types'
+
+/**
+ * 本プロジェクトで統一使用する OpenAI モデル ID
+ */
+export const DEFAULT_OPENAI_MODEL = 'gpt-6-luna'
 
 /**
  * サーバーサイド OpenAI クライアントおよび設定を取得
  */
 export function getOpenAIConfig() {
-  let apiKey = ''
-  let model = 'gpt-5.6-luna'
+  let apiKey: string
+  let model: string
 
   try {
     const config = useRuntimeConfig()
     apiKey = config.openaiApiKey || process.env.OPENAI_API_KEY || ''
-    model = config.openaiModel || process.env.OPENAI_MODEL || 'gpt-5.6-luna'
+    model = config.openaiModel || process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL
   }
   catch {
     // Nuxt context 外での実行用フォールバック
     apiKey = process.env.OPENAI_API_KEY || ''
-    model = process.env.OPENAI_MODEL || 'gpt-5.6-luna'
+    model = process.env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL
   }
 
   return {
@@ -41,10 +46,14 @@ export function createOpenAIClient(): { client: OpenAI | null, model: string } {
 }
 
 /**
- * OpenAI Response API または Chat Completions フォールバックを実行
- * APIキー未設定時は自動的にモック応答を返却
+ * OpenAI Response API または同一モデルでの Chat Completions フォールバックを実行し、
+ * モック応答が使用されたかどうか（usedMock）も併せて返却する。
+ *
+ * - APIキー未設定時: モック応答を返却（usedMock: true）
+ * - APIキー設定時: 実 API を実行し、成功時のみ usedMock: false で返却。
+ *   実 API 失敗時はモックへサイレントフォールバックせずエラーをスローする。
  */
-export async function callOpenAI(options: CallOpenAIOptions): Promise<string> {
+export async function callOpenAIWithMeta(options: CallOpenAIOptions): Promise<CallOpenAIResult> {
   const {
     systemPrompt,
     userPrompt,
@@ -58,33 +67,45 @@ export async function callOpenAI(options: CallOpenAIOptions): Promise<string> {
   // APIキー未設定時はモック応答を返す
   if (!client) {
     if (typeof mockResponse === 'function') {
-      return mockResponse(userPrompt, context)
+      return {
+        text: mockResponse(userPrompt, context),
+        usedMock: true,
+      }
     }
     if (typeof mockResponse === 'string') {
-      return mockResponse
+      return {
+        text: mockResponse,
+        usedMock: true,
+      }
     }
-    return 'AIからの応答を取得できませんでした（APIキー未設定）。'
+    return {
+      text: 'AIからの応答を取得できませんでした（APIキー未設定）。',
+      usedMock: true,
+    }
   }
 
   try {
     // 1. OpenAI Response API を試行
-    const response: any = await client.responses.create({
+    const response = await client.responses.create({
       model,
       instructions: systemPrompt,
       input: userPrompt,
       max_output_tokens: maxTokens,
     })
 
-    return response.output_text || 'AIからの応答を取得できませんでした。'
+    return {
+      text: response.output_text || 'AIからの応答を取得できませんでした。',
+      usedMock: false,
+    }
   }
-  catch (responseApiErr: any) {
-    console.warn('Response API call failed, attempting fallback to Chat Completions API:', responseApiErr?.message)
+  catch (responseApiErr: unknown) {
+    const errMsg = responseApiErr instanceof Error ? responseApiErr.message : String(responseApiErr)
+    console.warn('Response API call failed, attempting fallback to Chat Completions API:', errMsg)
 
-    // 2. Chat Completions API にフォールバック
+    // 2. 同一モデルで Chat Completions API にフォールバック（他モデルは一切使用しない）
     try {
-      const chatModel = model.includes('luna') ? 'gpt-4o-mini' : model
       const chatResponse = await client.chat.completions.create({
-        model: chatModel,
+        model,
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
@@ -93,20 +114,25 @@ export async function callOpenAI(options: CallOpenAIOptions): Promise<string> {
         max_tokens: maxTokens,
       })
 
-      return chatResponse.choices[0]?.message?.content || 'AIからの応答を取得できませんでした。'
+      return {
+        text: chatResponse.choices[0]?.message?.content || 'AIからの応答を取得できませんでした。',
+        usedMock: false,
+      }
     }
-    catch (chatErr: any) {
+    catch (chatErr: unknown) {
       console.error('Chat Completions API fallback also failed:', chatErr)
-      // エラー時もモックが指定されていればフォールバック
-      if (typeof mockResponse === 'function') {
-        return mockResponse(userPrompt, context)
-      }
-      if (typeof mockResponse === 'string') {
-        return mockResponse
-      }
       throw chatErr
     }
   }
+}
+
+/**
+ * OpenAI Response API または Chat Completions フォールバックを実行
+ * APIキー未設定時は自動的にモック応答を返却
+ */
+export async function callOpenAI(options: CallOpenAIOptions): Promise<string> {
+  const result = await callOpenAIWithMeta(options)
+  return result.text
 }
 
 /**

@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 3: AI モデル ID 正規化・入力長制限・検証＆API 成功後のアトミックなクォータ消費

@@ -1,61 +1,61 @@
 import { defineEventHandler, readBody, createError } from 'h3'
 import { askSqlQuizAssistantService, analyzeSqlAssistantService } from '../utils/ai/services'
 import { requireAuthUser } from '../utils/auth/guard'
-import { checkAndConsumeAiQuota } from '../utils/ai/quota'
+import { assertAiQuotaAvailable, consumeAiQuotaAfterSuccess } from '../utils/ai/quota'
+import { validateOpenAIRequestBody } from '../utils/ai/validation'
 
 /**
- * OpenAI API を使用したSQL学習支援エンドポイント
+ * OpenAI API を使用した学習支援エンドポイント
+ *
+ * 処理順:
+ * 1. 認証
+ * 2. 入力文字数・型バリデーション（超過時は 400、クォータ非消費）
+ * 3. クォータ上限事前チェック（非消費、上限到達時は 429）
+ * 4. AI サービス実行
+ * 5. 実 API 正常完了時のみ（!result.error && !result.usedMock）アトミックにクォータ消費
  *
  * @route POST /api/openai
- * @body {string} prompt - ユーザーからのプロンプト
- * @body {string} sqlQuery - 分析対象のSQLクエリ（オプション）
- * @body {string} question - 質問内容（オプション）
- * @body {string} userPrompt - ユーザー入力プロンプト（オプション）
- * @body {string} genre - 分析ジャンル（オプション）
- * @body {string} analysisCode - 分析対象コード（オプション）
- * @body {string} databasesInfo - データベース情報（オプション）
  * @returns {Object} AI応答テキストおよび利用枠情報
  */
 export default defineEventHandler(async (event) => {
   const user = await requireAuthUser(event)
-  const body = await readBody(event) || {}
-  const { prompt, sqlQuery, question, userPrompt, genre, analysisCode, databasesInfo } = body
+  const rawBody = await readBody(event) || {}
+  const { prompt, sqlQuery, question, userPrompt, genre, analysisCode, databasesInfo } = validateOpenAIRequestBody(rawBody)
 
-  // AI利用枠チェック & 1回消費
-  const quota = await checkAndConsumeAiQuota(user)
+  // AI利用枠の事前上限チェック（非消費）
+  const currentQuota = await assertAiQuotaAvailable(user)
 
   try {
-    // ジャンルまたは分析コードが指定されている場合は分析サービスを実行
-    if (genre || analysisCode) {
-      const result = await analyzeSqlAssistantService({
-        userPrompt: userPrompt || prompt || '',
-        genre: genre || 'GENERAL',
-        analysisCode,
-        question,
-      })
+    const result = (genre || analysisCode)
+      ? await analyzeSqlAssistantService({
+          userPrompt: userPrompt || prompt || '',
+          genre: genre || 'GENERAL',
+          analysisCode,
+          question,
+        })
+      : await askSqlQuizAssistantService({
+          prompt,
+          sqlQuery,
+          question,
+          userPrompt,
+          databasesInfo,
+        })
 
-      if (result.error) {
-        return { error: result.error, quota }
-      }
+    // プロンプト検証エラーや実 API エラー時はクォータを消費しない
+    if (result.error) {
+      return { error: result.error, quota: currentQuota }
+    }
 
+    // API キー未設定のモック応答時はクォータを消費しない
+    if (result.usedMock) {
       return {
         response: result.response,
-        quota,
+        quota: currentQuota,
       }
     }
 
-    // 通常のSQLクイズアシスタントサービスを実行
-    const result = await askSqlQuizAssistantService({
-      prompt,
-      sqlQuery,
-      question,
-      userPrompt,
-      databasesInfo,
-    })
-
-    if (result.error) {
-      return { error: result.error, quota }
-    }
+    // 実 API 正常完了時のみアトミックに 1 消費
+    const quota = await consumeAiQuotaAfterSuccess(user)
 
     return {
       response: result.response,

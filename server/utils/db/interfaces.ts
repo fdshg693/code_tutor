@@ -19,6 +19,7 @@ export interface IUserRepository {
   getUserByStripeCustomerId(customerId: string): Promise<UserData | null>
   getAllUsers(): Promise<UserData[]>
   updateUser(id: number, data: Partial<UserData>): Promise<boolean>
+  consumeAiQuotaAtomically(userId: number, limit: number, nowMs: number, nextResetAtMs: number): Promise<boolean>
   deleteUser(id: number): Promise<boolean>
 }
 
