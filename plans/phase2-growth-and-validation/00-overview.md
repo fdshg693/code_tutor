@@ -1,6 +1,9 @@
 ---
 type: Plan
 status: implementing-in-progress
+order: 2/2
+depends_on:
+  - ../phase1-review-mvp/00-overview.md # Step 2〜4 は Phase 1（ケースローダー・レビュー演習UI・AI構造化採点・実ケース投入）完了が前提
 ---
 
 ## 実装ステータス
@@ -94,4 +97,4 @@ status: implementing-in-progress
 ## 進め方
 
 - **TODO化**: ステップ一覧の各項目を 1ステップずつ順に完了させ、各ステップ内の TODO は「1項目 = 1コミット/1レビュー単位」で進める。各ステップの実行主体・細分 TODO は各ステップファイルの「進め方」節を参照する。
-- **Phase 1 完了ゲートと依存同期**: Step 1 は先行実施可。Step 2 以降は Phase 1 のレビュー演習ルート・ケースローダーがマージされた後に着手し、実際のファイルパスに合わせて「触るファイル」を同期してから実装する。なお、今後 `plans/` に Phase 1 プランを作成した場合は、本プランの frontmatter へ `order` / `depends_on`（および Phase 1 側の `blocks`）を相互設定する。
+- **Phase 1 完了ゲートと依存同期**: Step 1 は先行実施可。Step 2 以降は Phase 1（`plans/phase1-review-mvp/`）のレビュー演習ルート・ケースローダーがマージされた後に着手し、実際のファイルパスに合わせて「触るファイル」を同期してから実装する。`order` / `depends_on` / `blocks` は `plans/phase1-review-mvp/00-overview.md` と相互設定済み。
