@@ -1,5 +1,6 @@
 allowBuilds:
   bcrypt: true
   better-sqlite3: true
+  core-js: false
   esbuild: true
   unrs-resolver: true

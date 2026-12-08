@@ -155,4 +155,29 @@
 import { useAuth } from '~/composables/useAuth'
 
 const { isLoggedIn, username } = useAuth()
+const config = useRuntimeConfig()
+const appUrl = (config.public.appUrl || 'http://localhost:3000').replace(/\/+$/, '')
+
+const pageTitle = 'CodeTutor | 実践型コードレビュー演習プラットフォーム'
+const pageDescription = 'AI生成コードや現場のプルリクエストに潜む不具合・セキュリティリスク・設計上の欠陥を見抜く実践型コードレビュー演習プラットフォーム。'
+
+useSeoMeta({
+  title: pageTitle,
+  description: pageDescription,
+  ogTitle: pageTitle,
+  ogDescription: pageDescription,
+  ogType: 'website',
+  ogUrl: `${appUrl}/`,
+  ogImage: `${appUrl}/ogp.png`,
+  twitterCard: 'summary_large_image',
+  twitterTitle: pageTitle,
+  twitterDescription: pageDescription,
+  twitterImage: `${appUrl}/ogp.png`,
+})
+
+useHead({
+  link: [
+    { rel: 'canonical', href: `${appUrl}/` },
+  ],
+})
 </script>

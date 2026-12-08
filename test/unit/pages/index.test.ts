@@ -1,10 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
+import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import IndexPage from '~/pages/index.vue'
 
 const mockIsLoggedIn = ref(false)
 const mockUsername = ref<string | null>(null)
+const mockUseSeoMeta = vi.fn()
+const mockUseHead = vi.fn()
+const mockRuntimeConfig = {
+  public: {
+    appUrl: 'https://codetutor.example.com/',
+  },
+}
+
+mockNuxtImport('useRuntimeConfig', () => {
+  return () => mockRuntimeConfig
+})
+mockNuxtImport('useSeoMeta', () => {
+  return (...args: unknown[]) => mockUseSeoMeta(...args)
+})
+mockNuxtImport('useHead', () => {
+  return (...args: unknown[]) => mockUseHead(...args)
+})
+vi.stubGlobal('useRuntimeConfig', () => mockRuntimeConfig)
+vi.stubGlobal('useSeoMeta', (...args: unknown[]) => mockUseSeoMeta(...args))
+vi.stubGlobal('useHead', (...args: unknown[]) => mockUseHead(...args))
 
 vi.mock('~/composables/useAuth', () => ({
   useAuth: () => ({
@@ -66,5 +87,22 @@ describe('pages/index.vue', () => {
     expect(wrapper.text()).toContain('レビュー太郎')
     expect(wrapper.find('a[href="/profile"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/login"]').exists()).toBe(false)
+  })
+
+  it('registers SEO meta tags and canonical URL based on runtimeConfig.public.appUrl', async () => {
+    mountPage()
+    await flushPromises()
+
+    expect(mockUseSeoMeta).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'CodeTutor | 実践型コードレビュー演習プラットフォーム',
+      ogUrl: 'https://codetutor.example.com/',
+      ogImage: 'https://codetutor.example.com/ogp.png',
+      twitterCard: 'summary_large_image',
+    }))
+    expect(mockUseHead).toHaveBeenCalledWith({
+      link: [
+        { rel: 'canonical', href: 'https://codetutor.example.com/' },
+      ],
+    })
   })
 })

@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 1: SEO 基本設定・静的アセットとアクセス解析基盤の導入
@@ -79,3 +79,8 @@ Nuxt アプリ全体および主要ページに SEO 基本設定（`lang="ja"`, 
 
 - **実行主体**: メインエージェントが設定・実装・テストを一貫して進める（OGP 画像の生成のみ `image-generator` サブエージェントまたは SVG→PNG スクリプトを活用してよい）。
 - **TODO化**: (1) `nuxt.config.ts` の SEO/OGP/CSP/CORP/noindex 設定と静的アセット（`favicon.ico`, `ogp.png`）、(2) `server/routes/robots.txt.ts`・`sitemap.xml.ts` 実装と単体テスト、(3) `posthog-js` 導入・`useAnalytics`・`analytics.client.ts`・`.env.example`・`iac/__main__.py` と単体テスト・ルール更新、の 3項目で進める。
+
+## 計画との差分
+
+- `posthog-js` 追加に伴い pnpm 11 が `pnpm-workspace.yaml` に `core-js` のビルドスクリプト承認エントリを追加したため、`core-js: false` を設定。
+- `pages/index.vue` への `useSeoMeta` / `useHead` / `useRuntimeConfig` 追加に合わせ、`test/unit/pages/index.test.ts` へ `mockNuxtImport` と SEO メタ検証テストを追加。

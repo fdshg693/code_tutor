@@ -160,6 +160,23 @@ env_definitions = [
         "sensitive": False,
         "targets": ["production", "preview", "development"],
     },
+    # Analytics (PostHog - cookie-less, non-PII, no-op when unset)
+    {
+        "key": "NUXT_PUBLIC_POSTHOG_KEY",
+        "config_key": "posthog_key",
+        "default": None,
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
+    {
+        "key": "NUXT_PUBLIC_POSTHOG_HOST",
+        "config_key": "posthog_host",
+        "default": "https://us.i.posthog.com",
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
     # Public APIs / Miscellaneous
     {
         "key": "NUXT_PUBLIC_API_KEY",
