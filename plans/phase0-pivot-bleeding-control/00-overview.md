@@ -19,7 +19,7 @@ status: implementing-in-progress
 - `server/api/login.post.ts` のテスト用バックドア（`1@gmail.com` / `1234`）および UI・テスト内の前提を即時撤去する。
 - SQL ドメイン・脳トレ/クイズ・プレイグラウンド・アプリ内問題生成（`alasql`、`/sql/*`、`/quiz`、`/playground`、`/api/generate-question`、`/api/ai-quiz` 等）を撤去し、ビルド・テストが通るクリーンな基盤にする。
 - `iac/__main__.py`・`Pulumi.*.yaml`・`.env.example` の欠落環境変数（メール配信・アプリ URL・Stripe Price ID 等）を補完する。
-- AI モデル ID を実在する低コスト安定モデル（`gpt-4o-mini`）へ正規化し、サーバー側入力文字数制限と「検証・API 成功後のアトミックなクォータ消費」へ改修する。
+- AI モデル ID を `gpt-6-luna` に統一（他モデルは一切使用しない）し、サーバー側入力文字数制限と「検証・API 成功後のアトミックなクォータ消費」へ改修する。
 - 初期検証フェーズ中はアプリ内 Stripe 課金を一時停止（テスト決済表記・誇大コピーを除去し、課金解放前に法務 4ページを整備する前提を明文化）し、`.agents/rules/*.md` と `DOCS/` を実態に同期する。
 
 ## 実装ステップ
@@ -36,7 +36,7 @@ status: implementing-in-progress
 | Phase 0 の 5項目を 1プランフォルダ・4ステップに集約する | 共通ファイル（`nuxt.config.ts`、`pages/index.vue`、`AppHeader.vue`、`.agents/rules/` 等）への変更が連続するため、1フォルダ内で依存順に管理した方が競合と二重管理を防げる |
 | JS 多層防御サンドボックス（`public/sandbox.html`, `useSecureJavaScriptExecution.ts`, `SecureJavaScriptEditor.vue`）は削除せず保留する | `product-and-architecture.md` の仕分け方針どおり、`/playground` ルートのみ撤去し、将来の JS バグ再現用途に流用余地を残す |
 | Stripe の DB・Webhook 基盤は削除せず、機能フラグ（デフォルト無効）と UI 整理で課金を一時停止する | Phase 3（収益化解放）で単発買い切りパック課金へ転用する前提のため、課金受付のみを安全に遮断して基盤を温存する |
-| デフォルト AI モデルは `gpt-4o-mini` に明示固定し、`gpt-5.6-luna` 参照を全廃する | 架空モデルによる毎回フォールバック（2段階通信）を解消し、構造化採点コストを安定させるため |
+| AI モデルは `gpt-6-luna` に完全統一し、他モデル（`gpt-5.6-luna`, `gpt-4o-mini` 等）の参照・フォールバックを一切使用しない | ユーザー方針として利用モデルを `gpt-6-luna` 1本に固定するため（Step 1 実行中に初版の `gpt-4o-mini` 方針から変更） |
 | クォータ消費は「事前上限チェック（非消費）」と「API 正常完了後の条件付き単一 UPDATE（アトミック消費）」に分離する | バリデーション失敗・API エラー・モック応答時の誤消費を防ぎ、SQLite / Turso 両方で同時リクエストのレースコンディションを防ぐため |
 
 ## 変更/新規ファイル一覧
@@ -65,7 +65,7 @@ status: implementing-in-progress
 
 - `.agents/rules/always.md`: SQL 学習プラットフォーム前提・`alasql`・`pnpm test:data` 記述をピボット後の土台構成へ更新
 - `.agents/rules/auth.md`: テストバックドア前提の除去、正規登録・検証済みユーザーによるテスト前提を明記
-- `.agents/rules/ai-service.md`: デフォルトモデル `gpt-4o-mini` 固定、入力文字数上限、事前チェック＋API 成功後アトミック消費規約を追記
+- `.agents/rules/ai-service.md`: モデル `gpt-6-luna` 固定（他モデル一切不使用）、入力文字数上限、事前チェック＋API 成功後アトミック消費規約を追記
 - `.agents/rules/sql-quiz.md`: SQL ドメイン撤去に伴い廃止（削除またはアーカイブ扱い）
 - `.agents/rules/json-data.md` / `pages-routing.md` / `iac-vercel.md` / `testing.md` / `architecture.md` / `security-sandbox.md`: 削除されたルート・データ・テストと追加された IaC 環境変数・課金一時停止フラグを反映
 

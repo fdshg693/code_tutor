@@ -87,7 +87,7 @@ env_definitions = [
     {
         "key": "OPENAI_MODEL",
         "config_key": "openai_model",
-        "default": "gpt-4o-mini",
+        "default": "gpt-6-luna",
         "is_secret": False,
         "sensitive": False,
         "targets": ["production", "preview", "development"],

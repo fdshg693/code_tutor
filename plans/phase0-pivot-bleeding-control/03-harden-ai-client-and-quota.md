@@ -7,7 +7,7 @@ status: ready
 
 ## やること
 
-- AI デフォルトモデルを架空の `'gpt-5.6-luna'` から実在する低コスト安定モデル `'gpt-4o-mini'` へ全箇所で正規化し、無駄な 2段階フォールバック通信を排除する。
+- AI モデルを `'gpt-6-luna'` に全箇所で完全統一し、旧 `'gpt-5.6-luna'` や他モデル（`gpt-4o-mini`, `gpt-4o` 等）の参照・フォールバックを一切排除する。
 - サーバー側に入力文字数上限バリデーションを導入し、長文入力による原価超過を防ぐ。
 - AI 利用枠（クォータ）の消費を「入力バリデーション通過 → 上限の事前確認（非消費） → OpenAI API 正常完了（実 API 成功） → DB での条件付き単一 `UPDATE` によるアトミック消費」へ改修し、失敗・モック時の誤消費と同時実行レースコンディションを解消する。
 
@@ -16,7 +16,7 @@ status: ready
 **現行 AI クライアントとモデル参照を把握するため（優先度: 高）**
 
 - 読む: `server/utils/ai/client.ts`, `nuxt.config.ts` — モデル解決順序、Response API 呼び出しと Chat Completions フォールバック構造、モック応答判定を確認
-- Grep: `gpt-5\.6-luna` — 設定・テスト・IaC・ドキュメントに残る旧モデル ID を全件抽出
+- Grep: `gpt-5\.6-luna|gpt-4o` — 設定・テスト・IaC・ドキュメントに残る旧モデル・他モデル ID を全件抽出
 
 **現行クォータ消費と DB アダプター構造を把握するため（優先度: 高）**
 
@@ -36,22 +36,22 @@ status: ready
 
 ### 変更
 
-- `nuxt.config.ts` — `runtimeConfig.openaiModel` のデフォルト値を `'gpt-4o-mini'` に変更
+- `nuxt.config.ts` — `runtimeConfig.openaiModel` のデフォルト値を `'gpt-6-luna'` に変更
 - `server/utils/ai/types.ts` — `AIResponse`（および必要に応じて内部呼び出し結果型）に `usedMock?: boolean` 等の実 API 実行有無メタ情報を追加
-- `server/utils/ai/client.ts` — デフォルトモデルを `'gpt-4o-mini'` に統一し、`luna` 判定分岐を削除。実 API 呼び出しが行われたか／モック応答だったかを呼び出し元へ返せる形（`usedMock` 伝播または専用ヘルパー）に整理し、Response API 優先方針を維持
+- `server/utils/ai/client.ts` — モデルを `'gpt-6-luna'` に統一（他モデルへのフォールバックを一切使わない）。実 API 呼び出しが行われたか／モック応答だったかを呼び出し元へ返せる形（`usedMock` 伝播または専用ヘルパー）に整理し、Response API 優先方針を維持
 - `server/utils/ai/services.ts` — `client.ts` からの `usedMock` 情報を `AIResponse` に載せて `server/api/openai.post.ts` へ伝播し、実 API 失敗時は `error` を返してモックへのサイレント握りつぶしを防止
 - `server/utils/db/interfaces.ts` — `IUserRepository` にアトミックなクォータ消費メソッド（例: `consumeAiQuotaAtomically`）を追加
 - `server/utils/db/base-adapter.ts` — 条件付き単一 `UPDATE`（リセット時刻経過時のカウント初期化と上限未満チェックを 1 SQL で実行し `rowsAffected` で成否判定）を実装
 - `server/utils/ai/quota.ts` — 事前上限チェック専用関数（例: `assertAiQuotaAvailable`、消費せず 429 判定のみ）と、API 成功後に DB アトミック更新を行う関数（例: `consumeAiQuotaAfterSuccess`）へ分離。429 エラーメッセージ内の旧サブスク文言（`Basicプラン（¥300/月）` 等）も Phase 0 方針に整合させる
 - `server/api/openai.post.ts` — 処理順を「①認証 → ②入力文字数バリデーション → ③クォータ上限事前チェック → ④AI サービス実行 → ⑤実 API 正常完了時のみ（`!result.error && !result.usedMock`）アトミック消費」に変更（バリデーションエラー・API エラー・モック応答時は消費しない）
-- `iac/__main__.py`, `iac/Pulumi.prod.yaml`, `iac/Pulumi.dev.yaml`, `iac/README.md`, `.env.example`, `README.md` — 残存する `gpt-5.6-luna` 表記を `gpt-4o-mini` へ統一（Step 1 で未更新の箇所を漏れなく反映）
-- `test/unit/server/ai-client.test.ts`, `test/unit/server/ai-quota.test.ts`, `test/unit/server/api/openai-api.test.ts`, `test/integration/openai-api-integration.test.ts`, `test/unit/server/services-and-guards.test.ts` — デフォルトモデル `gpt-4o-mini` 検証、入力文字数超過時の 400 かつ非消費、API 失敗・モック時の非消費、同時上限超過時のアトミック拒否テストを追加・更新し、`services-and-guards.test.ts` の `IDatabaseAdapter` モックへ新メソッドを反映
+- `iac/__main__.py`, `iac/Pulumi.prod.yaml`, `iac/Pulumi.dev.yaml`, `iac/README.md`, `.env.example`, `README.md` — 残存する旧モデル・他モデル表記を `gpt-6-luna` へ統一（Step 1 で未更新の箇所を漏れなく反映）
+- `test/unit/server/ai-client.test.ts`, `test/unit/server/ai-quota.test.ts`, `test/unit/server/api/openai-api.test.ts`, `test/integration/openai-api-integration.test.ts`, `test/unit/server/services-and-guards.test.ts` — モデル `gpt-6-luna` 固定検証、入力文字数超過時の 400 かつ非消費、API 失敗・モック時の非消費、同時上限超過時のアトミック拒否テストを追加・更新し、`services-and-guards.test.ts` の `IDatabaseAdapter` モックへ新メソッドを反映
 
 ## 決定事項・注意点／落とし穴
 
 | 決定 | 理由 |
 | --- | --- |
-| デフォルトモデルは `gpt-4o-mini` に明示固定し、`OPENAI_MODEL` 環境変数での上書きのみ許容する | 実在する低コスト安定モデルで Response API を直接成功させ、2段階通信のレイテンシと原価ブレをなくすため |
+| モデルは `gpt-6-luna` に完全固定し、他のモデルは一切使用しない（フォールバックモデルも持たない） | ユーザー方針として利用モデルを `gpt-6-luna` 1本に統一するため（Step 1 実行中に初版の `gpt-4o-mini` 方針から変更） |
 | ユーザー入力文字数上限は Phase 1 のレビューコメント（最大 2,000文字）を見据えたサーバー側定数として `server/utils/ai/validation.ts` に切り出す | Phase 1 で追加する構造化採点 API でも同じガードを再利用でき、入力バリデーションの抜け漏れを防げるため |
 | モック応答時（`OPENAI_API_KEY` 未設定時）はクォータを消費しない | `product-and-architecture.md` の「API 正常完了後に消費（失敗・モック時は消費しない）」要件に厳密準拠し、ローカル開発での誤消費も防ぐため |
 | DB のアトミック消費は `BaseDatabaseAdapter` の単一 SQL `UPDATE ... WHERE id = ? AND (...) < ?` で実装する | SQLite (`better-sqlite3`) と Turso (`@libsql/client`) の両方で追加ドライバ機能に依存せず、行ロック相当の原子性と `rowsAffected` 判定を保証できるため |
@@ -62,7 +62,7 @@ status: ready
 
 ## ルール更新ポイント
 
-- `.agents/rules/ai-service.md`: デフォルトモデル `gpt-4o-mini` 固定、サーバー側入力長上限、事前チェック＋実 API 成功後のアトミック消費、モック/エラー時非消費の規約を Step 4 で反映する。
+- `.agents/rules/ai-service.md`: モデル `gpt-6-luna` 固定（他モデル一切不使用）、サーバー側入力長上限、事前チェック＋実 API 成功後のアトミック消費、モック/エラー時非消費の規約を Step 4 で反映する。
 
 ## 進め方
 

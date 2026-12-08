@@ -60,7 +60,7 @@ status: ready
 
 - `.agents/rules/always.md`: プロジェクト概要・コアエンジン（`alasql` 削除）・主要コマンド・機能別ルール参照先を更新
 - `.agents/rules/auth.md`: バックドア削除済み・正規認証前提を追記
-- `.agents/rules/ai-service.md`: `gpt-4o-mini` 固定、入力文字数上限、検証・API 成功後アトミック消費、モック時非消費を追記
+- `.agents/rules/ai-service.md`: `gpt-6-luna` 固定（他モデル一切不使用）、入力文字数上限、検証・API 成功後アトミック消費、モック時非消費を追記
 - `.agents/rules/iac-vercel.md`: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`, `STRIPE_PRICE_BASIC_ID`, `ENABLE_BILLING` を追記
 - `.agents/rules/json-data.md`, `.agents/rules/pages-routing.md`, `.agents/rules/testing.md`, `.agents/rules/architecture.md`, `.agents/rules/security-sandbox.md`: 撤去した SQL/Quiz/Playground 資産・`globs`（`pages/playground.vue`）と更新後のテスト・ビルド方針を反映
 - `.agents/rules/sql-quiz.md`: 削除

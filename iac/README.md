@@ -11,7 +11,7 @@
 - **環境変数 (`ProjectEnvironmentVariable`)**:
   - `DATABASE_TYPE` (`turso`)
   - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` (暗号化シークレット)
-  - `OPENAI_API_KEY`, `OPENAI_MODEL` (暗号化シークレット / モデル指定、デフォルト: `gpt-4o-mini`)
+  - `OPENAI_API_KEY`, `OPENAI_MODEL` (暗号化シークレット / モデル指定、`gpt-6-luna` 固定)
   - `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` (メール認証・通知配信および確認リンク用アプリ URL)
   - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_BASIC_ID`, `ENABLE_BILLING`
   - `NUXT_PUBLIC_API_KEY`
@@ -86,7 +86,7 @@ pulumi config set --secret code-tutor-infra:turso_auth_token "<YOUR_TURSO_AUTH_T
 
 # OpenAI API 設定（AI 機能用）
 pulumi config set --secret code-tutor-infra:openai_api_key "<YOUR_OPENAI_API_KEY>"
-pulumi config set code-tutor-infra:openai_model "gpt-4o-mini"
+pulumi config set code-tutor-infra:openai_model "gpt-6-luna"
 
 # メール配信（Resend）・アプリ URL 設定（メール認証用）
 pulumi config set --secret code-tutor-infra:resend_api_key "re_..."
