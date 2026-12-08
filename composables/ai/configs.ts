@@ -6,7 +6,6 @@ import type { AIPromptConfig } from './types'
 
 /**
  * 汎用SQLクイズ質問用の設定
- * pages/sql/[[id]].vue の askAI 関数で使用
  */
 export const sqlQuizAssistantConfig: AIPromptConfig = {
   systemPrompt: `あなたはSQL専門の教師です。
@@ -120,42 +119,6 @@ export const sqlDeadlockAnalysisConfig: AIPromptConfig = {
 1. デッドロック可能性: 複数テーブルへの同時アクセスに注意
 2. アクセス順序: 一貫したリソースアクセス順序を保つ
 3. 回避策: タイムアウト設定と適切なエラーハンドリング`
-  },
-}
-
-/**
- * SQL問題生成用の設定
- * server/api/generate-question.post.ts で使用
- */
-export const sqlQuestionGenerationConfig: AIPromptConfig = {
-  systemPrompt: `あなたはSQL教育の専門家です。
-指定されたジャンル、レベル、データベーステーブルに基づいて、適切なSQL学習問題を生成してください。
-
-重要な制約:
-- 存在するテーブルとカラムのみを使用してください
-- 生成するSQLクエリは実際に実行可能なものにしてください
-- テーブル名とカラム名は正確に指定してください
-
-回答は以下のJSON形式で返してください：
-{
-  "question": "問題文（日本語）",
-  "answer": "正解のSQLクエリ",
-  "explanation": "この問題のポイントや学習目標"
-}
-
-問題は実践的で教育的価値があり、指定されたレベルに適した難易度にしてください。`,
-  maxTokens: 1000,
-  validatePrompt: (prompt: string) => {
-    // SQL問題生成は特別な検証ロジック
-    return prompt.includes('ジャンル') && prompt.includes('レベル') && prompt.includes('テーブル')
-  },
-  generateMockResponse: (userPrompt: string, context: any) => {
-    const { genre, level, dbName } = context || {}
-    return JSON.stringify({
-      question: `${genre}に関するレベル${level}の問題です。${dbName}テーブルを使用して適切なSQLクエリを作成してください。`,
-      answer: `SELECT * FROM ${dbName}`,
-      explanation: `${genre}の基本操作を理解するための問題です。`,
-    })
   },
 }
 

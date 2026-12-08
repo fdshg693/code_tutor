@@ -69,28 +69,6 @@ export interface AIResponse {
   warnings?: string[]
 }
 
-export interface GeneratedQuestion {
-  id: number
-  level: number
-  genre: SqlGenre | SqlAnalysisGenre | string
-  question: string
-  answer: string
-  DbName: string
-  explanation: string
-  generated: boolean
-  validationWarnings?: string[]
-  suggestions?: string[]
-  error?: string
-}
-
-export interface AIQuizResponse {
-  question: string
-  options: string[]
-  correctAnswer: number
-  explanation: string
-  topic?: string
-}
-
 export interface CallOpenAIOptions {
   systemPrompt: string
   userPrompt: string

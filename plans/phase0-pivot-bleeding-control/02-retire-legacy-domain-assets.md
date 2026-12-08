@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 2: SQL・脳トレ・生成系など不要ドメイン資産の撤去と残存画面の整合化
@@ -75,3 +75,8 @@ status: ready
 
 - **実行主体**: メインエージェントが削除対象リストを Grep で裏取りしつつ実施。大量のテスト整理で独立したファイル群がある場合は、必要に応じてサブエージェントへ調査・確認を委任してよい。
 - **TODO化**: 「①不要ルート・API・データ・Composable/コンポーネント削除＋`alasql` アンインストール」「②残存画面（`index`, `profile`, `AppHeader`, `default`）と `server/utils/ai` の依存整合化」「③残存テスト更新＋`pnpm typecheck` / `pnpm test` / `pnpm build` 検証」の 3項目。
+
+## 計画との差分
+
+- 未使用の `zod-to-json-schema` 依存および `components/UserMenu.vue` も併せて撤去し、`types/data.ts` は Phase 1 向けの空プレースホルダ（`export {}`）として残した。
+- `pnpm test --run`（29 files / 201 tests）および `pnpm build` はエラーなく通過。`pnpm typecheck` については本ステップの変更ファイル由来のエラーは 0 件だが、既存の未修正ファイル（`components/ProgressChart.vue`, `composables/useUserMistakes.ts`, `nuxt.config.ts`, `server/utils/ai/client.ts`, `server/utils/db/sqlite-adapter.ts` 等）に既存の型エラーが残存している。

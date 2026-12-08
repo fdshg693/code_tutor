@@ -17,7 +17,7 @@ vi.mock('vue-router', () => ({
 // Mock useAuth composable
 const mockIsLoggedIn = ref(false)
 const mockUsername = ref<string | null>(null)
-const mockUserProfile = ref<any>(null)
+const mockUserProfile = ref<{ is_admin?: boolean } | null>(null)
 const mockLogout = vi.fn()
 
 vi.mock('~/composables/useAuth', () => ({
@@ -29,7 +29,7 @@ vi.mock('~/composables/useAuth', () => ({
   }),
 }))
 
-describe('AppHeader.vue (Step 3 UI Component)', () => {
+describe('AppHeader.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockRoute.value = { path: '/' }
@@ -38,122 +38,70 @@ describe('AppHeader.vue (Step 3 UI Component)', () => {
     mockUserProfile.value = null
   })
 
-  it('renders branding and primary links when unauthenticated', () => {
-    const wrapper = mount(AppHeader, {
-      global: {
-        stubs: {
-          NuxtLink: {
-            template: '<a :href="to"><slot /></a>',
-            props: ['to'],
-          },
+  const mountHeader = () => mount(AppHeader, {
+    global: {
+      stubs: {
+        NuxtLink: {
+          template: '<a :href="to"><slot /></a>',
+          props: ['to'],
+        },
+        ThemeToggle: {
+          template: '<button type="button" data-testid="theme-toggle" />',
         },
       },
-    })
+    },
+  })
+
+  it('renders branding and auth links when unauthenticated without legacy SQL links', () => {
+    const wrapper = mountHeader()
 
     expect(wrapper.text()).toContain('CodeTutor')
-    expect(wrapper.text()).toContain('SQL Studio')
-    expect(wrapper.text()).toContain('問題一覧')
-    expect(wrapper.text()).toContain('ランダム問題')
-    expect(wrapper.text()).toContain('AI問題生成')
+    expect(wrapper.text()).toContain('Code Review')
+    expect(wrapper.text()).toContain('ホーム')
     expect(wrapper.text()).toContain('ログイン')
     expect(wrapper.text()).toContain('新規登録')
+
+    expect(wrapper.text()).not.toContain('SQL Studio')
+    expect(wrapper.text()).not.toContain('ランダム問題')
+    expect(wrapper.text()).not.toContain('AI問題生成')
+    expect(wrapper.text()).not.toContain('資料・解説')
+    expect(wrapper.text()).not.toContain('その他ツール')
   })
 
-  it('toggles reference dropdown menu', async () => {
-    const wrapper = mount(AppHeader, {
-      global: {
-        stubs: {
-          NuxtLink: {
-            template: '<a :href="to"><slot /></a>',
-            props: ['to'],
-          },
-        },
-      },
-    })
-
-    // Dropdown is initially closed
-    expect(wrapper.text()).not.toContain('テーブル一覧')
-
-    // Find and click reference button
-    const buttons = wrapper.findAll('button')
-    const refButton = buttons.find(b => b.text().includes('資料・解説'))
-    expect(refButton).toBeDefined()
-    await refButton?.trigger('click')
-
-    // Dropdown should be open
-    expect(wrapper.text()).toContain('テーブル一覧')
-    expect(wrapper.text()).toContain('SQL文の説明')
-  })
-
-  it('toggles extra tools dropdown menu', async () => {
-    const wrapper = mount(AppHeader, {
-      global: {
-        stubs: {
-          NuxtLink: {
-            template: '<a :href="to"><slot /></a>',
-            props: ['to'],
-          },
-        },
-      },
-    })
-
-    // Find and click extra tools button
-    const buttons = wrapper.findAll('button')
-    const extraButton = buttons.find(b => b.text().includes('その他ツール'))
-    expect(extraButton).toBeDefined()
-    await extraButton?.trigger('click')
-
-    expect(wrapper.text()).toContain('ミニゲーム & クイズ')
-    expect(wrapper.text()).toContain('JS プレイグラウンド')
-  })
-
-  it('displays user profile and menu when logged in', async () => {
+  it('displays user profile, admin link, and menu when logged in', async () => {
     mockIsLoggedIn.value = true
     mockUsername.value = 'Taro Yamada'
     mockUserProfile.value = { is_admin: true }
 
-    const wrapper = mount(AppHeader, {
-      global: {
-        stubs: {
-          NuxtLink: {
-            template: '<a :href="to"><slot /></a>',
-            props: ['to'],
-          },
-        },
-      },
-    })
+    const wrapper = mountHeader()
 
     expect(wrapper.text()).toContain('Taro Yamada')
-    expect(wrapper.text()).toContain('TA') // initials
+    expect(wrapper.text()).toContain('TA')
+    expect(wrapper.find('nav a[href="/profile"]').exists()).toBe(true)
+    expect(wrapper.find('nav a[href="/admin"]').exists()).toBe(true)
 
-    // Click user avatar to open user menu
-    const userBtn = wrapper.find('button.rounded-full')
+    const userBtn = wrapper.find('button[aria-haspopup="menu"]')
     expect(userBtn.exists()).toBe(true)
     await userBtn.trigger('click')
 
     expect(wrapper.text()).toContain('管理者画面')
     expect(wrapper.text()).toContain('マイプロフィール')
-    expect(wrapper.text()).toContain('サブスクリプション')
+    expect(wrapper.text()).toContain('プラン・利用状況')
     expect(wrapper.text()).toContain('ログアウト')
+    expect(wrapper.find('a[href^="/sql/"]').exists()).toBe(false)
   })
 
   it('toggles mobile drawer menu', async () => {
-    const wrapper = mount(AppHeader, {
-      global: {
-        stubs: {
-          NuxtLink: {
-            template: '<a :href="to"><slot /></a>',
-            props: ['to'],
-          },
-        },
-      },
-    })
+    const wrapper = mountHeader()
 
     const hamburgerBtn = wrapper.find('button[aria-label="メニュー"]')
     expect(hamburgerBtn.exists()).toBe(true)
     await hamburgerBtn.trigger('click')
 
-    // Drawer should show navigation items
-    expect(wrapper.find('.md\\:hidden.border-t').exists()).toBe(true)
+    const drawer = wrapper.find('.md\\:hidden.border-t')
+    expect(drawer.exists()).toBe(true)
+    expect(drawer.text()).toContain('ホーム')
+    expect(drawer.text()).toContain('ログイン')
+    expect(drawer.text()).not.toContain('SQL問題一覧')
   })
 })

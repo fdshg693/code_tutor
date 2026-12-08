@@ -13,7 +13,6 @@ export type {
   AIPromptConfig,
   AIServiceContext,
   AIResponse,
-  GeneratedQuestion,
 } from './types'
 
 // Base service
@@ -26,10 +25,4 @@ export {
   sqlTransactionAnalysisConfig,
   sqlDeadlockAnalysisConfig,
   sqlGeneralAnalysisConfig,
-  sqlQuestionGenerationConfig,
 } from './configs'
-
-// Specialized services
-export { useSqlQuizAssistant } from './use-sql-quiz-assistant'
-export { useSqlAnalysisAssistant } from './use-sql-analysis-assistant'
-export { useSqlQuestionGenerator } from './use-sql-question-generator'

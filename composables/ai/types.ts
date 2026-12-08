@@ -68,17 +68,3 @@ export interface AIResponse {
   /** 検証警告がある場合 */
   warnings?: string[]
 }
-
-export interface GeneratedQuestion {
-  id: number
-  level: number
-  genre: SqlGenre | SqlAnalysisGenre | string
-  question: string
-  answer: string
-  DbName: string
-  explanation: string
-  generated: boolean
-  validationWarnings?: string[]
-  suggestions?: string[]
-  error?: string
-}

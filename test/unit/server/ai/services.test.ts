@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { askSqlQuizAssistantService } from '~/server/utils/ai/services'
-import { promptOptions } from '~/components/ai/constants/aiPromptOptions'
 
 // callOpenAI のモック
 vi.mock('~/server/utils/ai/client', () => ({
@@ -13,12 +12,20 @@ vi.mock('~/server/utils/ai/client', () => ({
   callOpenAIJson: vi.fn(),
 }))
 
+const sampleSqlPrompts = [
+  { display: '確認', customPrompt: '私のクエリが正しいか確認して' },
+  { display: 'ヒント', customPrompt: 'ヒントを教えてください' },
+  { display: '改善', customPrompt: 'このSQLの改善点を教えて' },
+  { display: 'パフォーマンス向上', customPrompt: 'このSQLのパフォーマンスを向上させる方法は' },
+  { display: 'SQL説明', customPrompt: 'このSQLの意図を分かりやすい日本語で説明して' },
+]
+
 describe('Server AI Services - askSqlQuizAssistantService', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it.each(promptOptions)(
+  it.each(sampleSqlPrompts)(
     'should successfully handle preset "$display" without SQL restriction error',
     async ({ customPrompt }) => {
       const result = await askSqlQuizAssistantService({

@@ -92,20 +92,21 @@ describe('useUserProgress', () => {
     expect(progress.isQuestionAnsweredCorrectly(99)).toBe(false)
   })
 
-  it('should compute genre and level progress correctly', async () => {
+  it('should compute genre and level progress correctly from recorded answers', async () => {
     const progress = useUserProgress()
 
-    await progress.recordCorrectAnswer(1, 'SELECT', 'BASIC', 1)
-    await progress.recordCorrectAnswer(2, 'SELECT', 'JOIN', 2)
+    expect(progress.getProgressByGenre()).toEqual({})
+    expect(progress.getProgressByLevel()).toEqual({})
+
+    await progress.recordCorrectAnswer(1, 'SECURITY', 'AUTH', 1)
+    await progress.recordCorrectAnswer(2, 'SECURITY', 'XSS', 2)
 
     const genreStats = progress.getProgressByGenre()
-    expect(genreStats.SELECT).toBeDefined()
-    expect(genreStats.SELECT.correct).toBe(2)
+    expect(genreStats.SECURITY).toEqual({ total: 2, correct: 2 })
 
     const levelStats = progress.getProgressByLevel()
-    expect(levelStats['Level 1']).toBeDefined()
-    expect(levelStats['Level 1'].correct).toBe(1)
-    expect(levelStats['Level 2'].correct).toBe(1)
+    expect(levelStats['Level 1']).toEqual({ total: 1, correct: 1 })
+    expect(levelStats['Level 2']).toEqual({ total: 1, correct: 1 })
   })
 
   it('should clear progress correctly for unauthenticated user', async () => {

@@ -1,9 +1,5 @@
 import { ref, computed } from 'vue'
-import type { SqlQuestion } from '~/types/data'
-import sqlQuestionsRaw from '@/data/sqlQuestions.json'
 import { useAuth } from '~/composables/useAuth'
-
-const sqlQuestions = sqlQuestionsRaw as SqlQuestion[]
 
 export interface QuestionProgress {
   questionId: number
@@ -261,23 +257,15 @@ export const useUserProgress = () => {
   const getProgressByGenre = () => {
     const genreStats: Record<string, { total: number, correct: number }> = {}
 
-    // Initialize with total counts from all questions
-    sqlQuestions.forEach((question) => {
-      const genre = question.genre || 'その他'
+    if (!userProgress.value) return genreStats
+
+    userProgress.value.correctAnswers.forEach((answer) => {
+      const genre = answer.genre || 'その他'
       if (!genreStats[genre]) {
         genreStats[genre] = { total: 0, correct: 0 }
       }
       genreStats[genre].total++
-    })
-
-    if (!userProgress.value) return genreStats
-
-    // Add correct answer counts
-    userProgress.value.correctAnswers.forEach((answer) => {
-      const genre = answer.genre || 'その他'
-      if (genreStats[genre]) {
-        genreStats[genre].correct++
-      }
+      genreStats[genre].correct++
     })
 
     return genreStats
@@ -286,23 +274,15 @@ export const useUserProgress = () => {
   const getProgressByLevel = () => {
     const levelStats: Record<string, { total: number, correct: number }> = {}
 
-    // Initialize with total counts from all questions
-    sqlQuestions.forEach((question) => {
-      const level = question.level ? `Level ${question.level}` : 'レベル未設定'
+    if (!userProgress.value) return levelStats
+
+    userProgress.value.correctAnswers.forEach((answer) => {
+      const level = answer.level ? `Level ${answer.level}` : 'レベル未設定'
       if (!levelStats[level]) {
         levelStats[level] = { total: 0, correct: 0 }
       }
       levelStats[level].total++
-    })
-
-    if (!userProgress.value) return levelStats
-
-    // Add correct answer counts
-    userProgress.value.correctAnswers.forEach((answer) => {
-      const level = answer.level ? `Level ${answer.level}` : 'レベル未設定'
-      if (levelStats[level]) {
-        levelStats[level].correct++
-      }
+      levelStats[level].correct++
     })
 
     return levelStats

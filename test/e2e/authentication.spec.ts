@@ -107,11 +107,6 @@ test.describe('認証ワークフロー', () => {
     // ホームページへの遷移
     await page.goto('/')
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('text=SQL問題一覧')).toBeVisible()
-
-    // 他の非認証ページへの遷移
-    await page.goto('/quiz')
-    await page.waitForLoadState('networkidle')
-    await expect(page.locator('.quiz-page')).toBeVisible()
+    await expect(page.locator('[data-testid="home-phase1-notice"]')).toBeVisible()
   })
 })
