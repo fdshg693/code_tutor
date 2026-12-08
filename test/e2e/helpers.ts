@@ -1,15 +1,50 @@
 // E2E テスト用のヘルパー関数とユーティリティ
 
 import { type Page, expect } from '@playwright/test'
+import bcrypt from 'bcrypt'
+import { database } from '../../server/utils/db/database-factory'
+
+/**
+ * E2Eテスト用のメール検証済みユーザーをDBに用意する
+ */
+export async function ensureVerifiedTestUser(
+  email = TEST_DATA.validEmail,
+  password = TEST_DATA.validPassword,
+  username = 'E2Eテストユーザー',
+) {
+  const passwordHash = await bcrypt.hash(password, 10)
+  const existingUser = await database.getUserByEmail(email)
+
+  if (existingUser) {
+    await database.updateUser(existingUser.id, {
+      username,
+      password_hash: passwordHash,
+    })
+    if (!existingUser.email_verified) {
+      await database.verifyUserEmail(existingUser.id)
+    }
+    return existingUser
+  }
+
+  return await database.createUser(email, username, passwordHash, false, true)
+}
 
 /**
  * ログイン状態をセットアップする
  */
-export async function mockAuthentication(page: Page) {
+export async function mockAuthentication(
+  page: Page,
+  credentials?: { email?: string, password?: string, username?: string },
+) {
+  const email = credentials?.email ?? TEST_DATA.validEmail
+  const password = credentials?.password ?? TEST_DATA.validPassword
+  const username = credentials?.username ?? 'E2Eテストユーザー'
+
+  await ensureVerifiedTestUser(email, password, username)
   await page.goto('/login')
   await page.waitForLoadState('networkidle')
-  await page.fill('input[type="email"]', '1@gmail.com')
-  await page.fill('input[type="password"]', '1234')
+  await page.fill('input[type="email"]', email)
+  await page.fill('input[type="password"]', password)
   await page.click('button[type="submit"]')
   await page.waitForURL('**/')
 }

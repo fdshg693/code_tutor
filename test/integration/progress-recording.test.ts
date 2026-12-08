@@ -7,7 +7,7 @@ import progressGetHandler from '~/server/api/user/progress.get'
 const { authMocks } = vi.hoisted(() => {
   const testUser = {
     id: 1,
-    email: '1@gmail.com',
+    email: 'test-user@example.com',
     username: 'テストユーザー',
     is_admin: false,
     created_at: new Date().toISOString(),
@@ -51,7 +51,7 @@ describe('Progress Recording Integration', () => {
   beforeEach(async () => {
     authMocks.currentUser = {
       id: 1,
-      email: '1@gmail.com',
+      email: 'test-user@example.com',
       username: 'テストユーザー',
       is_admin: false,
     }

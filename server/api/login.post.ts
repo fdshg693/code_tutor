@@ -8,27 +8,6 @@ import { setSessionCookie } from '~/server/utils/auth/cookies'
 export default defineEventHandler(async (event) => {
   const { email, password } = await readBody<{ email: string, password: string }>(event)
 
-  // Legacy test user support for backward compatibility
-  if (email === '1@gmail.com' && password === '1234') {
-    const username = 'テストユーザー'
-
-    let user = await database.getUserByEmail(email)
-    if (!user) {
-      user = await database.createUser(email, username, undefined, false, true)
-    }
-
-    const sessionId = await sessionService.createSession(user.id)
-    setSessionCookie(event, sessionId)
-
-    return {
-      success: true,
-      user: {
-        username: username,
-        email: email,
-      },
-    }
-  }
-
   // Regular user authentication with password hashing
   const user = await database.getUserByEmail(email)
   if (!user) {

@@ -11,8 +11,9 @@
 - **環境変数 (`ProjectEnvironmentVariable`)**:
   - `DATABASE_TYPE` (`turso`)
   - `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` (暗号化シークレット)
-  - `OPENAI_API_KEY`, `OPENAI_MODEL` (暗号化シークレット / モデル指定)
-  - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`
+  - `OPENAI_API_KEY`, `OPENAI_MODEL` (暗号化シークレット / モデル指定、デフォルト: `gpt-4o-mini`)
+  - `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL` (メール認証・通知配信および確認リンク用アプリ URL)
+  - `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_BASIC_ID`, `ENABLE_BILLING`
   - `NUXT_PUBLIC_API_KEY`
 - **カスタムドメイン (`ProjectDomain`)**: オプション
 
@@ -85,12 +86,20 @@ pulumi config set --secret code-tutor-infra:turso_auth_token "<YOUR_TURSO_AUTH_T
 
 # OpenAI API 設定（AI 機能用）
 pulumi config set --secret code-tutor-infra:openai_api_key "<YOUR_OPENAI_API_KEY>"
-pulumi config set code-tutor-infra:openai_model "gpt-5.6-luna"
+pulumi config set code-tutor-infra:openai_model "gpt-4o-mini"
 
-# Stripe 決済設定（オプション / 決済機能用）
+# メール配信（Resend）・アプリ URL 設定（メール認証用）
+pulumi config set --secret code-tutor-infra:resend_api_key "re_..."
+pulumi config set code-tutor-infra:email_from "Code Tutor <no-reply@code-tutor.example.com>"
+pulumi config set code-tutor-infra:app_url "https://code-tutor.example.com"
+
+# Stripe 決済設定（オプション / 初期検証フェーズ中は enable_billing=false で課金一時停止）
 pulumi config set --secret code-tutor-infra:stripe_secret_key "sk_test_..."
 pulumi config set --secret code-tutor-infra:stripe_webhook_secret "whsec_..."
 pulumi config set code-tutor-infra:stripe_publishable_key "pk_test_..."
+# Phase 0 の欠落補完用（Phase 3 の買い切りパック課金移行時に差し替え）
+pulumi config set code-tutor-infra:stripe_price_basic_id "price_..."
+pulumi config set code-tutor-infra:enable_billing "false"
 
 # GitHub リポジトリ自動連携（オプション）
 # pulumi config set code-tutor-infra:github_repo "your-org/code-tutor"

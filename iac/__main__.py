@@ -87,7 +87,32 @@ env_definitions = [
     {
         "key": "OPENAI_MODEL",
         "config_key": "openai_model",
-        "default": "gpt-5.6-luna",
+        "default": "gpt-4o-mini",
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
+    # Email Delivery (Resend) & Application URL
+    {
+        "key": "RESEND_API_KEY",
+        "config_key": "resend_api_key",
+        "default": None,
+        "is_secret": True,
+        "sensitive": True,
+        "targets": ["production", "preview", "development"],
+    },
+    {
+        "key": "EMAIL_FROM",
+        "config_key": "email_from",
+        "default": "Code Tutor <onboarding@resend.dev>",
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
+    {
+        "key": "APP_URL",
+        "config_key": "app_url",
+        "default": None,
         "is_secret": False,
         "sensitive": False,
         "targets": ["production", "preview", "development"],
@@ -113,6 +138,24 @@ env_definitions = [
         "key": "NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY",
         "config_key": "stripe_publishable_key",
         "default": None,
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
+    # Note: Phase 0 gap-fill for existing runtimeConfig; replace with one-time pack Price ID in Phase 3
+    {
+        "key": "STRIPE_PRICE_BASIC_ID",
+        "config_key": "stripe_price_basic_id",
+        "default": None,
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
+    # Feature flag to pause in-app billing during initial validation (default: false)
+    {
+        "key": "ENABLE_BILLING",
+        "config_key": "enable_billing",
+        "default": "false",
         "is_secret": False,
         "sensitive": False,
         "targets": ["production", "preview", "development"],

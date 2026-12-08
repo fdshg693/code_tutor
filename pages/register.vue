@@ -185,16 +185,6 @@
             ログイン
           </NuxtLink>
         </div>
-
-        <div class="mt-6 p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 rounded-xl text-xs text-slate-500 dark:text-slate-400">
-          <p class="font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            テスト用アカウント:
-          </p>
-          <div class="flex justify-between">
-            <span>メール: <code class="font-mono text-slate-700 dark:text-slate-300">1@gmail.com</code></span>
-            <span>パスワード: <code class="font-mono text-slate-700 dark:text-slate-300">1234</code></span>
-          </div>
-        </div>
       </div>
     </div>
   </div>

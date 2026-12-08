@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 1: テスト用ログインバックドア除去＋IaC/環境変数テンプレート補完
