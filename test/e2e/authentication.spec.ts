@@ -107,6 +107,6 @@ test.describe('認証ワークフロー', () => {
     // ホームページへの遷移
     await page.goto('/')
     await page.waitForLoadState('networkidle')
-    await expect(page.locator('[data-testid="home-phase1-notice"]')).toBeVisible()
+    await expect(page.locator('[data-testid="home-review-cases"]')).toBeVisible()
   })
 })

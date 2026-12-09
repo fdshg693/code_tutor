@@ -136,13 +136,15 @@ describe('pages/profile.vue', () => {
     const clearedPanel = wrapper.find('[data-testid="profile-panel-cleared"]')
     expect(clearedPanel.exists()).toBe(true)
     expect(clearedPanel.text()).toContain('#1')
-    expect(clearedPanel.text()).toContain('問題 #1')
+    expect(clearedPanel.text()).toContain('ログイン時のセッションローテーション漏れと認証状態の競合')
+    expect(clearedPanel.find('a[href="/reviews/001-auth-session-race"]').exists()).toBe(true)
     expect(clearedPanel.text()).toContain('初級')
     expect(clearedPanel.text()).toContain('SECURITY')
     expect(clearedPanel.find('a[href^="/sql/"]').exists()).toBe(false)
   })
 
-  it('ブックマークタブへ切り替えるとブックマーク一覧が旧SQLリンクなしで表示される', async () => {
+  it('ブックマークタブへ切り替えると実ケースはリンク付き・未登録IDはフォールバック表示される', async () => {
+    mockBookmarkedQuestionIds.value = [1, 999]
     const wrapper = mountPage()
     await flushPromises()
 
@@ -150,8 +152,8 @@ describe('pages/profile.vue', () => {
 
     const bookmarksPanel = wrapper.find('[data-testid="profile-panel-bookmarks"]')
     expect(bookmarksPanel.exists()).toBe(true)
-    expect(bookmarksPanel.text()).toContain('問題 #2')
-    expect(bookmarksPanel.text()).toContain('問題 #3')
+    expect(bookmarksPanel.find('a[href="/reviews/001-auth-session-race"]').exists()).toBe(true)
+    expect(bookmarksPanel.text()).toContain('問題 #999')
     expect(bookmarksPanel.find('a[href^="/sql/"]').exists()).toBe(false)
   })
 

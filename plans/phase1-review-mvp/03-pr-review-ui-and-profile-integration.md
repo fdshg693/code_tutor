@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 3: PR レビュー風 UI・演習ページ群・プロフィール／サイトマップ連携
@@ -49,7 +49,8 @@ GitHub PR の「Files changed」に着想を得た「ファイル切替・ファ
 - `components/ui/AppHeader.vue` — デスクトップ・モバイル両ナビゲーションへ「演習ケース（`/reviews`）」リンクを追加
 - `pages/profile.vue` — `resolveItemMeta()` で `useReviewCases` の `numericId` 逆引きを用いて実ケースのタイトル・カテゴリ・スラッグを解決し、クリア履歴・ブックマーク・要復習の各項目から `/reviews/<case-id>` へ遷移できる `<NuxtLink>` を追加
 - `server/routes/sitemap.xml.ts` — `server/utils/review-cases/server-loader.ts`（Nitro `useStorage` 経由）から全公開ケースを取得し、`/reviews` および `/reviews/<case-id>` をサイトマップ出力へ追加
-- `test/unit/pages/index.test.ts` / `test/unit/pages/profile-review-tabs.test.ts` / `test/unit/components/AppHeader.test.ts` / `test/unit/server/seo-routes.test.ts` / `test/e2e/navigation.spec.ts` / `test/e2e/integration.spec.ts` — 新規ナビリンク・トップ導線（`home-phase1-notice` 置き換え）・プロフィールリンク解決・サイトマップ URL 増加に合わせて既存テストを更新
+- `test/unit/pages/index.test.ts` / `test/unit/pages/profile-review-tabs.test.ts` / `test/unit/components/AppHeader.test.ts` / `test/unit/server/seo-routes.test.ts` / `test/e2e/navigation.spec.ts` / `test/e2e/integration.spec.ts` / `test/e2e/authentication.spec.ts` — 新規ナビリンク・トップ導線（`home-phase1-notice` 置き換え）・プロフィールリンク解決・サイトマップ URL 増加に合わせて既存テストを更新
+- `nuxt.config.ts` — `content/review-cases/` 配下の `?raw` アセットに `process.env.NODE_ENV` 等が含まれていても Nitro の Rollup replace プラグインで文字列リテラルが破壊されないよう、Base64 エンコード埋め込み用 Vite プラグイン（`encode-review-case-raw-assets`）を追加
 - `.agents/rules/pages-routing.md` — 主要ルート一覧へ `pages/reviews/index.vue`（`/reviews`）および `pages/reviews/[id].vue`（`/reviews/[id]`）を追記
 - `.agents/rules/architecture.md` — 主要ディレクトリの責務へ `content/review-cases/`、`utils/review-cases/`、`/reviews`・`/reviews/[id]` ルートを追記
 
@@ -75,3 +76,8 @@ GitHub PR の「Files changed」に着想を得た「ファイル切替・ファ
 
 - **実行主体**: メインエージェントがコンポーネント・ページ・既存画面接続・テスト更新を一貫して実施する。
 - **TODO化**: (1) `components/review/{DiffFileList,DiffViewer,ReviewResultPanel}.vue` と `DiffViewer.test.ts` 実装、(2) `pages/reviews/index.vue` と `pages/reviews/[id].vue` 実装、(3) `pages/index.vue`・`AppHeader.vue`・`pages/profile.vue`・`server/routes/sitemap.xml.ts` の接続と既存ユニット/E2E テスト更新・ルール更新・`pnpm typecheck` / `pnpm test` / `pnpm build` 確認、の 3項目で進める。
+
+## 計画との差分
+
+- `pnpm build` 時に、演習ケース差分（`01-server-api-login.post.ts.diff`）内の `process.env.NODE_ENV` が Nitro の Rollup replace プラグインによって文字列リテラル内で生置換され構文エラーになる事象が判明したため、`nuxt.config.ts` に `content/review-cases/` 配下の `?raw` アセットを Base64 経由で埋め込む Vite プラグインを追加した。
+- `home-phase1-notice` の Grep 調査で `test/e2e/authentication.spec.ts` にも参照が見つかったため、あわせて `home-review-cases` へ更新した。

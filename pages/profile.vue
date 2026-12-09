@@ -247,7 +247,18 @@
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center font-bold text-[10px] shrink-0">✓</span>
               <span class="font-bold font-mono text-slate-500 dark:text-slate-400 shrink-0">#{{ answer.questionId }}</span>
-              <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">
+              <NuxtLink
+                v-if="answer.caseSlug"
+                :to="`/reviews/${answer.caseSlug}`"
+                data-testid="profile-cleared-link"
+                class="font-semibold text-indigo-700 dark:text-indigo-300 hover:underline truncate"
+              >
+                {{ answer.title }}
+              </NuxtLink>
+              <span
+                v-else
+                class="font-semibold text-slate-800 dark:text-slate-100 truncate"
+              >
                 {{ answer.title }}
               </span>
               <span
@@ -282,7 +293,15 @@
           <p class="font-semibold text-slate-700 dark:text-slate-200 mb-1">
             まだクリア履歴がありません
           </p>
-          <p>コードレビュー演習の公開後、クリアしたケースがここに記録されます。</p>
+          <p class="mb-3">
+            コードレビュー演習で合格（70点以上）したケースがここに記録されます。
+          </p>
+          <NuxtLink
+            to="/reviews"
+            class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-xl font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors"
+          >
+            演習ケースに挑戦する →
+          </NuxtLink>
         </div>
       </div>
 
@@ -305,7 +324,18 @@
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="w-5 h-5 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 flex items-center justify-center text-[11px] shrink-0">⭐</span>
               <span class="font-bold font-mono text-slate-500 dark:text-slate-400 shrink-0">#{{ item.questionId }}</span>
-              <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">
+              <NuxtLink
+                v-if="item.caseSlug"
+                :to="`/reviews/${item.caseSlug}`"
+                data-testid="profile-bookmark-link"
+                class="font-semibold text-indigo-700 dark:text-indigo-300 hover:underline truncate"
+              >
+                {{ item.title }}
+              </NuxtLink>
+              <span
+                v-else
+                class="font-semibold text-slate-800 dark:text-slate-100 truncate"
+              >
                 {{ item.title }}
               </span>
               <span
@@ -360,7 +390,18 @@
             <div class="flex flex-wrap items-center gap-2 min-w-0">
               <span class="w-5 h-5 rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 flex items-center justify-center text-[11px] shrink-0">⚠️</span>
               <span class="font-bold font-mono text-slate-500 dark:text-slate-400 shrink-0">#{{ item.questionId }}</span>
-              <span class="font-semibold text-slate-800 dark:text-slate-100 truncate">
+              <NuxtLink
+                v-if="item.caseSlug"
+                :to="`/reviews/${item.caseSlug}`"
+                data-testid="profile-mistake-link"
+                class="font-semibold text-indigo-700 dark:text-indigo-300 hover:underline truncate"
+              >
+                {{ item.title }}
+              </NuxtLink>
+              <span
+                v-else
+                class="font-semibold text-slate-800 dark:text-slate-100 truncate"
+              >
                 {{ item.title }}
               </span>
               <span
@@ -412,6 +453,7 @@ import { useAuth } from '~/composables/useAuth'
 import { useUserProgress } from '~/composables/useUserProgress'
 import { useUserBookmarks } from '~/composables/useUserBookmarks'
 import { useUserMistakes } from '~/composables/useUserMistakes'
+import { useReviewCases } from '~/composables/useReviewCases'
 import ProgressChart from '~/components/ProgressChart.vue'
 
 const router = useRouter()
@@ -419,6 +461,7 @@ const { userProfile, logout: authLogout, checkAuth } = useAuth()
 const { progress, totalCorrectAnswers, lastActivity, getProgressByGenre, getProgressByLevel, clearProgress } = useUserProgress()
 const { bookmarkedQuestionIds, bookmarkCount, syncBookmarks, resetBookmarksState } = useUserBookmarks()
 const { unresolvedMistakes, unresolvedCount, syncMistakes, resetMistakesState } = useUserMistakes()
+const { getCaseByNumericId } = useReviewCases()
 
 const isResetting = ref(false)
 const showChart = ref(false)
@@ -446,12 +489,14 @@ const resolveItemMeta = (
   meta?: { genre?: string, subgenre?: string, level?: number },
 ) => {
   const numId = Number(questionId)
+  const reviewCase = getCaseByNumericId(numId)
   return {
     questionId: numId,
-    title: `問題 #${numId}`,
-    genre: meta?.genre,
+    caseSlug: reviewCase?.meta.id ?? null,
+    title: reviewCase?.meta.title ?? `問題 #${numId}`,
+    genre: meta?.genre ?? reviewCase?.meta.category,
     subgenre: meta?.subgenre,
-    level: meta?.level,
+    level: meta?.level ?? reviewCase?.meta.difficultyLevel,
   }
 }
 

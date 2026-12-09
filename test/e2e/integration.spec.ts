@@ -36,7 +36,8 @@ test.describe('統合ワークフロー', () => {
 
   test('マルチページナビゲーションフロー', async ({ page }) => {
     const pages = [
-      { path: '/', expectedElement: '[data-testid="home-phase1-notice"]' },
+      { path: '/', expectedElement: '[data-testid="home-review-cases"]' },
+      { path: '/reviews', expectedElement: '[data-testid="review-case-list"]' },
       { path: '/login', expectedElement: 'h1:has-text("ログイン")' },
       { path: '/register', expectedElement: 'form input[type="email"]' },
     ]
@@ -56,7 +57,7 @@ test.describe('統合ワークフロー', () => {
 
     await page.goto('/')
     await waitForPageLoad(page)
-    await expect(page.locator('[data-testid="home-phase1-notice"]')).toBeVisible()
+    await expect(page.locator('[data-testid="home-review-cases"]')).toBeVisible()
   })
 
   test('パフォーマンスとアクセシビリティの基本チェック', async ({ page }) => {

@@ -1,4 +1,6 @@
 import { defineEventHandler, setHeader } from 'h3'
+import { loadServerReviewCaseMetas } from '~/server/utils/review-cases/server-loader'
+import type { ReviewCaseMeta } from '~/types/review-case'
 
 const DEFAULT_APP_URL = 'http://localhost:3000'
 
@@ -8,13 +10,16 @@ export interface SitemapUrlEntry {
   priority?: string
 }
 
-// Phase 1 のコードレビュー演習ケース公開後は、import.meta.glob ベースのケースローダーから
-// 公開ケース一覧を静的インポートしてここへ合流させる（fs.readFileSync / process.cwd() は使用禁止）
 export const STATIC_PUBLIC_ROUTES: readonly SitemapUrlEntry[] = [
   {
     path: '/',
     changefreq: 'weekly',
     priority: '1.0',
+  },
+  {
+    path: '/reviews',
+    changefreq: 'weekly',
+    priority: '0.9',
   },
 ]
 
@@ -40,6 +45,21 @@ function normalizePath(path: string): string {
     return '/'
   }
   return path.startsWith('/') ? path : `/${path}`
+}
+
+export function buildSitemapRoutes(
+  caseMetas: readonly Pick<ReviewCaseMeta, 'id'>[] = [],
+): SitemapUrlEntry[] {
+  const caseEntries: SitemapUrlEntry[] = caseMetas.map(meta => ({
+    path: `/reviews/${meta.id}`,
+    changefreq: 'monthly',
+    priority: '0.8',
+  }))
+
+  return [
+    ...STATIC_PUBLIC_ROUTES,
+    ...caseEntries,
+  ]
 }
 
 export function buildSitemapXml(
@@ -68,10 +88,18 @@ export function buildSitemapXml(
   ].join('\n')
 }
 
-export default defineEventHandler((event) => {
+export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   const appUrl = config.public?.appUrl || config.appUrl || DEFAULT_APP_URL
 
+  let caseMetas: ReviewCaseMeta[] = []
+  try {
+    caseMetas = await loadServerReviewCaseMetas()
+  }
+  catch (err) {
+    console.warn('Failed to load review cases for sitemap.xml:', err)
+  }
+
   setHeader(event, 'Content-Type', 'application/xml; charset=utf-8')
-  return buildSitemapXml(appUrl)
+  return buildSitemapXml(appUrl, buildSitemapRoutes(caseMetas))
 })

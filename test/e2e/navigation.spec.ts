@@ -6,7 +6,8 @@ test.describe('ナビゲーションワークフロー', () => {
     await page.waitForLoadState('networkidle')
 
     await expect(page.locator('text=CodeTutor').first()).toBeVisible()
-    await expect(page.locator('[data-testid="home-phase1-notice"]')).toBeVisible()
+    await expect(page.locator('[data-testid="home-review-cases"]')).toBeVisible()
+    await expect(page.locator('a[href="/reviews"]').first()).toBeVisible()
     await expect(page.locator('a[href="/login"]').first()).toBeVisible()
     await expect(page.locator('a[href="/register"]').first()).toBeVisible()
   })

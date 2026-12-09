@@ -12,27 +12,34 @@
             コードレビューの指摘力を、<br class="hidden sm:inline">実践ケースで磨こう。
           </h1>
           <p class="text-sm sm:text-base text-indigo-100/85 leading-relaxed mb-6">
-            AI生成コードや現場のプルリクエストに潜む不具合・セキュリティリスク・設計上の欠陥を見抜く演習プラットフォームへ刷新中です。
+            AI生成コードや現場のプルリクエストに潜む不具合・セキュリティリスク・設計上の欠陥を見抜き、AI 構造化採点でレビュー力を鍛える演習プラットフォームです。
           </p>
 
           <div class="flex flex-wrap items-center gap-3">
             <NuxtLink
+              to="/reviews"
+              data-testid="home-cta-reviews"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
+            >
+              演習ケースを見る →
+            </NuxtLink>
+            <NuxtLink
               v-if="isLoggedIn"
               to="/profile"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
+              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
             >
               マイプロフィールを見る
             </NuxtLink>
             <template v-else>
               <NuxtLink
                 to="/register"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
               >
                 新規登録して始める
               </NuxtLink>
               <NuxtLink
                 to="/login"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-sm transition-colors"
               >
                 ログイン
               </NuxtLink>
@@ -85,28 +92,66 @@
       </div>
     </section>
 
-    <!-- Phase 1 公開準備中アナウンス -->
+    <!-- 実践コードレビュー演習ケース導線 -->
     <section
-      data-testid="home-phase1-notice"
-      class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs"
+      data-testid="home-review-cases"
+      class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5"
     >
-      <div class="flex items-start gap-4">
-        <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-xl shrink-0">
-          🛠️
-        </div>
-        <div class="space-y-2">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              コードレビュー演習（Phase 1）を公開準備中です
+              実践コードレビュー演習ケース
             </h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200">
-              Coming Soon
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200">
+              公開中（全 {{ totalCaseCount }} 件）
             </span>
           </div>
           <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-            実務のプルリクエスト形式の差分（Diff）を読み、バグ・セキュリティ脆弱性・設計上の問題を指摘してAIフィードバックを受けられる演習コンテンツを準備しています。公開まで今しばらくお待ちください。
+            実務のプルリクエスト形式の差分（Diff）を読み、バグ・セキュリティ脆弱性・設計上の問題を指摘して AI 構造化フィードバックを受けられます。
           </p>
         </div>
+
+        <NuxtLink
+          to="/reviews"
+          class="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors shrink-0"
+        >
+          すべてのケースを見る →
+        </NuxtLink>
+      </div>
+
+      <div
+        v-if="featuredCases.length > 0"
+        class="grid grid-cols-1 md:grid-cols-3 gap-4"
+      >
+        <NuxtLink
+          v-for="reviewCase in featuredCases"
+          :key="reviewCase.meta.id"
+          :to="`/reviews/${reviewCase.meta.id}`"
+          data-testid="home-featured-case"
+          class="group flex flex-col justify-between p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors"
+        >
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span class="px-2 py-0.5 rounded font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
+                {{ reviewCase.meta.category }}
+              </span>
+              <span class="px-2 py-0.5 rounded font-mono bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                {{ reviewCase.meta.language }}
+              </span>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug">
+              {{ reviewCase.meta.title }}
+            </h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+              {{ reviewCase.meta.summary }}
+            </p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>📄 {{ reviewCase.diffs.length }}ファイル / 約{{ reviewCase.meta.estimatedMinutes }}分</span>
+            <span class="font-bold text-indigo-600 dark:text-indigo-400">挑戦 →</span>
+          </div>
+        </NuxtLink>
       </div>
     </section>
 
@@ -152,9 +197,14 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useAuth } from '~/composables/useAuth'
+import { useReviewCases } from '~/composables/useReviewCases'
 
 const { isLoggedIn, username } = useAuth()
+const { cases } = useReviewCases()
+const totalCaseCount = computed(() => cases.length)
+const featuredCases = computed(() => cases.slice(0, 3))
 const config = useRuntimeConfig()
 const appUrl = (config.public.appUrl || 'http://localhost:3000').replace(/\/+$/, '')
 

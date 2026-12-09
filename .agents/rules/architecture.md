@@ -17,11 +17,13 @@ globs: nuxt.config.ts, package.json, app.vue, tsconfig.json
 - **Testing**: Vitest (`@vue/test-utils`, `@nuxt/test-utils`), Playwright (E2E)
 
 ### 主要ディレクトリの責務
-- `pages/`: Nuxt 4 ファイルベースルーティング（`/`, `/profile`, `/login`, `/register`, `/verify-email`, `/subscription`, `/admin`）
-- `components/`: UI コンポーネント（`components/ui/AppHeader.vue`, `components/SecureJavaScriptEditor.vue` 等）
-- `composables/`: 状態管理・ビジネスロジック（`useAuth.ts`, `useUserProgress.ts`, `useAI.ts`, `useAiQuota.ts`, `useSecureJavaScriptExecution.ts` 等）
-- `server/api/`: Nitro API エンドポイント（認証、メール検証、進捗、管理者、AI、Stripe）
-- `server/utils/`: サーバーサイド共通処理（`server/utils/db/`, `server/utils/auth/`, `server/utils/services/`, `server/utils/ai/`）
+- `pages/`: Nuxt 4 ファイルベースルーティング（`/`, `/reviews`, `/reviews/[id]`, `/profile`, `/login`, `/register`, `/verify-email`, `/subscription`, `/admin`）
+- `components/`: UI コンポーネント（`components/ui/AppHeader.vue`, `components/review/{DiffFileList,DiffViewer,ReviewResultPanel}.vue`, `components/SecureJavaScriptEditor.vue` 等）
+- `composables/`: 状態管理・ビジネスロジック（`useAuth.ts`, `useReviewCases.ts`, `useReviewEvaluation.ts`, `useUserProgress.ts`, `useAI.ts`, `useAiQuota.ts`, `useSecureJavaScriptExecution.ts` 等）
+- `content/review-cases/`: PR 形式コードレビュー演習ケース（`meta.yaml`, `commits.md`, `diffs/*.diff`, サーバー専用 `rubric.md`）
+- `utils/review-cases/`: クライアント公開用レビューケースローダー（`import.meta.glob`）と unified diff パーサー
+- `server/api/`: Nitro API エンドポイント（認証、メール検証、進捗、管理者、AI 構造化採点、Stripe）
+- `server/utils/`: サーバーサイド共通処理（`server/utils/db/`, `server/utils/auth/`, `server/utils/services/`, `server/utils/ai/`, `server/utils/review-cases/`）
 - `iac/`: Pulumi Python による Vercel インフラ・環境変数管理
 - `test/`: ユニット・統合・E2E テストおよびフィクスチャ
 

@@ -74,6 +74,8 @@ describe('AppHeader.vue', () => {
     expect(wrapper.text()).toContain('CodeTutor')
     expect(wrapper.text()).toContain('Code Review')
     expect(wrapper.text()).toContain('ホーム')
+    expect(wrapper.text()).toContain('演習ケース')
+    expect(wrapper.find('nav a[href="/reviews"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('ログイン')
     expect(wrapper.text()).toContain('新規登録')
 
@@ -131,6 +133,8 @@ describe('AppHeader.vue', () => {
     const drawer = wrapper.find('.md\\:hidden.border-t')
     expect(drawer.exists()).toBe(true)
     expect(drawer.text()).toContain('ホーム')
+    expect(drawer.text()).toContain('演習ケース')
+    expect(drawer.find('a[href="/reviews"]').exists()).toBe(true)
     expect(drawer.text()).toContain('ログイン')
     expect(drawer.text()).not.toContain('SQL問題一覧')
   })

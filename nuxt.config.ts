@@ -1,4 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { readFile } from 'node:fs/promises'
+
 const appUrl = (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '')
 const defaultPosthogHost = 'https://us.i.posthog.com'
 const posthogHost = (process.env.NUXT_PUBLIC_POSTHOG_HOST || defaultPosthogHost).replace(/\/+$/, '')
@@ -172,6 +174,30 @@ export default defineNuxtConfig({
       {
         baseName: 'review-cases',
         dir: '../content/review-cases',
+      },
+    ],
+  },
+  vite: {
+    plugins: [
+      {
+        // content/review-cases/ 配下の ?raw アセットに process.env.NODE_ENV や import.meta.* が含まれると、
+        // Nitro の Rollup replace プラグインが文字列リテラル内を破壊して構文エラーになるため Base64 経由で安全に埋め込む
+        name: 'encode-review-case-raw-assets',
+        enforce: 'pre',
+        async load(id: string) {
+          const normalizedId = id.replace(/\\/g, '/')
+          if (!normalizedId.includes('/content/review-cases/') || !normalizedId.endsWith('?raw')) {
+            return null
+          }
+          const filePath = id.slice(0, -4)
+          const raw = await readFile(filePath, 'utf-8')
+          const base64 = Buffer.from(raw, 'utf-8').toString('base64')
+          return [
+            `const __b64 = ${JSON.stringify(base64)};`,
+            `const __bytes = Uint8Array.from(atob(__b64), (c) => c.charCodeAt(0));`,
+            `export default new TextDecoder('utf-8').decode(__bytes);`,
+          ].join('\n')
+        },
       },
     ],
   },

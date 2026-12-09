@@ -54,13 +54,15 @@ describe('pages/index.vue', () => {
     })
   }
 
-  it('renders pivot landing hero and Phase 1 coming soon notice', async () => {
+  it('renders pivot landing hero and review cases section with links to /reviews', async () => {
     const wrapper = mountPage()
     await flushPromises()
 
     expect(wrapper.text()).toContain('実践型コードレビュー演習プラットフォーム')
     expect(wrapper.text()).toContain('コードレビューの指摘力を')
-    expect(wrapper.find('[data-testid="home-phase1-notice"]').text()).toContain('コードレビュー演習（Phase 1）を公開準備中です')
+    expect(wrapper.find('[data-testid="home-cta-reviews"]').attributes('href')).toBe('/reviews')
+    expect(wrapper.find('[data-testid="home-review-cases"]').text()).toContain('実践コードレビュー演習ケース')
+    expect(wrapper.findAll('[data-testid="home-featured-case"]').length).toBeGreaterThan(0)
     expect(wrapper.text()).not.toContain('SQLクエリを書いて')
     expect(wrapper.text()).not.toContain('AI 問題生成')
   })

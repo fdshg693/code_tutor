@@ -42,6 +42,14 @@
           </NuxtLink>
 
           <NuxtLink
+            to="/reviews"
+            class="px-3 py-2 rounded-lg text-sm font-medium transition-colors"
+            :class="route.path.startsWith('/reviews') ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 font-semibold' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'"
+          >
+            演習ケース
+          </NuxtLink>
+
+          <NuxtLink
             v-if="isLoggedIn"
             to="/profile"
             class="px-3 py-2 rounded-lg text-sm font-medium transition-colors"
@@ -229,6 +237,13 @@
         @click="isMobileMenuOpen = false"
       >
         ホーム
+      </NuxtLink>
+      <NuxtLink
+        to="/reviews"
+        class="block px-3 py-2 rounded-lg text-base font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+        @click="isMobileMenuOpen = false"
+      >
+        演習ケース
       </NuxtLink>
       <template v-if="isLoggedIn">
         <NuxtLink
