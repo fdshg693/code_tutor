@@ -1,0 +1,18 @@
+id: 006-invoice-reminder-n-plus-one-race
+numericId: 6
+title: 請求書督促メール一括送信における N+1 クエリと二重送信競合
+summary: 支払期限切れの請求書に対して督促メールを一括送信する機能として AI エージェントが生成した PR。データベースアクセス効率（N+1）、同時実行時の二重送信（TOCTOU 競合）、および外部メール送信失敗時の整合性の観点でレビューしてください。
+difficulty: intermediate
+difficultyLevel: 2
+language: TypeScript
+category: performance
+tags:
+  - performance
+  - database
+  - n-plus-one
+  - concurrency
+  - race-condition
+estimatedMinutes: 12
+prTitle: "feat(reminders): send batch payment reminder emails for overdue invoices"
+authorAgent: "Codex"
+guestTrial: false

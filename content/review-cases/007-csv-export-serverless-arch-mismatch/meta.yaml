@@ -1,0 +1,18 @@
+id: 007-csv-export-serverless-arch-mismatch
+numericId: 7
+title: 請求書 CSV 出力におけるサーバーレス設計違反と認証ガード迂回
+summary: 月次請求書一覧を CSV でダウンロードできるようにするために AI エージェントが生成した PR。サーバーレス実行環境（Vercel）の制約・既存の共通認証ガード規約・CSV エスケープと数式インジェクション対策の観点でレビューしてください。
+difficulty: intermediate
+difficultyLevel: 2
+language: TypeScript
+category: architecture
+tags:
+  - architecture
+  - serverless
+  - security
+  - authorization
+  - csv-injection
+estimatedMinutes: 10
+prTitle: "feat(export): add monthly invoice CSV download endpoint"
+authorAgent: "Claude Code"
+guestTrial: false

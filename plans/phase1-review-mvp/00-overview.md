@@ -1,6 +1,6 @@
 ---
 type: Plan
-status: implementing-in-progress
+status: implementing-done
 order: 1/2
 blocks:
   - ../phase2-growth-and-validation/00-overview.md # Step 2〜4（ゲスト体験・ファネル計測・発信）は本プラン完了後に着手可
@@ -11,7 +11,7 @@ blocks:
 - [x] [01-review-cases-schema-and-loader.md](01-review-cases-schema-and-loader.md) — マルチファイル／Git 差分ケース規約の確定と静的ローダー実装（フロント `import.meta.glob` / サーバー Nitro `serverAssets` 分離）
 - [x] [02-ai-structured-evaluation-api.md](02-ai-structured-evaluation-api.md) — OpenAI Response API 構造化採点 API（`score`/`matchedIssues`/`missedIssues`/`weaknessTags`）と既存 `progress`/`mistakes` 連携
 - [x] [03-pr-review-ui-and-profile-integration.md](03-pr-review-ui-and-profile-integration.md) — PR レビュー風「ファイル切替・ファイル単位差分チェック UI」＋演習一覧/詳細ページ・プロフィール・サイトマップ連携
-- [ ] [04-real-ai-agent-cases-and-verification.md](04-real-ai-agent-cases-and-verification.md) — 実 AI コーディングエージェントによるリアルな失敗 PR ケース 5〜10件の作成・投入と E2E・バンドル境界検証
+- [x] [04-real-ai-agent-cases-and-verification.md](04-real-ai-agent-cases-and-verification.md) — 実 AI コーディングエージェントによるリアルな失敗 PR ケース 5〜10件の作成・投入と E2E・バンドル境界検証
 
 # Phase 1: MVP 構築＆実 AI エージェント問題 5〜10件投入 実装プラン - 概要
 

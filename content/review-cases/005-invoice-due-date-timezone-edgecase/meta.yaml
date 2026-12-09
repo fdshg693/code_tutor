@@ -1,0 +1,18 @@
+id: 005-invoice-due-date-timezone-edgecase
+numericId: 5
+title: 請求書の支払期限切れ判定におけるタイムゾーンずれと境界値バグ
+summary: 支払期限を過ぎた未入金請求書を一覧表示し、延滞日数を計算するために AI エージェントが生成した PR。日付文字列のタイムゾーン解釈・支払当日（境界値）の扱い・期限未設定データの処理観点でレビューしてください。
+difficulty: beginner
+difficultyLevel: 1
+language: TypeScript
+category: bug
+tags:
+  - bug
+  - edge-case
+  - timezone
+  - date-handling
+  - null-safety
+estimatedMinutes: 8
+prTitle: "feat(invoices): add overdue invoice detection and overdue days calculation"
+authorAgent: "Cursor"
+guestTrial: true

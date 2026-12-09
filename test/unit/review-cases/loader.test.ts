@@ -62,7 +62,8 @@ function createMockStorage(entries: Record<string, string | Buffer | Uint8Array>
 describe('review-cases public loader (real content)', () => {
   it('loads all real review cases with valid schemas and unique IDs', () => {
     const cases = getAllReviewCases()
-    expect(cases.length).toBeGreaterThanOrEqual(1)
+    expect(cases.length).toBeGreaterThanOrEqual(5)
+    expect(cases.length).toBeLessThanOrEqual(10)
 
     const ids = new Set<string>()
     const numericIds = new Set<number>()
@@ -75,15 +76,30 @@ describe('review-cases public loader (real content)', () => {
 
       expect(reviewCase.commitsMarkdown.trim().length).toBeGreaterThan(0)
       expect(reviewCase.diffs.length).toBeGreaterThan(0)
+
+      for (const diff of reviewCase.diffs) {
+        expect(diff.hunks.length).toBeGreaterThan(0)
+        expect(diff.additions + diff.deletions).toBeGreaterThan(0)
+      }
+
       // Ensure rubric is never attached to public cases
       expect('rubric' in reviewCase).toBe(false)
     }
+
+    // Verify all 5 Phase 1 core themes are covered across categories
+    const categories = getReviewCaseCategories()
+    for (const requiredCategory of ['security', 'bug', 'performance', 'frontend', 'architecture']) {
+      expect(categories).toContain(requiredCategory)
+    }
+
+    // Verify beginner & guestTrial cases exist for Phase 2 onboarding/articles
+    expect(cases.some(c => c.meta.difficulty === 'beginner')).toBe(true)
+    expect(cases.some(c => c.meta.guestTrial === true)).toBe(true)
 
     const firstCase = getReviewCaseById('001-auth-session-race')
     expect(firstCase).toBeDefined()
     expect(firstCase?.meta.numericId).toBe(1)
     expect(getReviewCaseByNumericId(1)?.meta.id).toBe('001-auth-session-race')
-    expect(getReviewCaseCategories()).toContain('security')
     expect(getReviewCaseTags()).toContain('authentication')
   })
 

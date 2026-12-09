@@ -1,0 +1,55 @@
+--- /dev/null
++++ b/server/services/invoice-reminders.ts
+@@ -0,0 +1,52 @@
++import {
++  findCustomerById,
++  findLatestReminderByInvoiceId,
++  insertReminderLog,
++  listOverdueIssuedInvoices,
++} from '~/server/repositories/invoice-reminders'
++import { sendMail } from '~/server/utils/mail'
++
++const ONE_DAY_MS = 1000 * 60 * 60 * 24
++
++export async function sendOverdueInvoiceReminders(actorId: number) {
++  const overdueInvoices = await listOverdueIssuedInvoices()
++  let sentCount = 0
++  let skippedCount = 0
++
++  for (const invoice of overdueInvoices) {
++    const latestReminder = await findLatestReminderByInvoiceId(invoice.id)
++    if (latestReminder) {
++      const elapsedMs = Date.now() - new Date(latestReminder.sentAt).getTime()
++      if (elapsedMs < ONE_DAY_MS) {
++        skippedCount += 1
++        continue
++      }
++    }
++
++    const customer = await findCustomerById(invoice.customerId)
++    if (!customer || !customer.billingEmail) {
++      skippedCount += 1
++      continue
++    }
++
++    await sendMail({
++      to: customer.billingEmail,
++      subject: `【お支払いのお願い】請求書 ${invoice.invoiceNumber} の支払期限について`,
++      body: `${customer.name} 様\n\n請求書 ${invoice.invoiceNumber}（税込 ${invoice.totalAmount} 円）の支払期限（${invoice.dueDate}）を過ぎております。ご確認をお願いいたします。`,
++    })
++
++    await insertReminderLog({
++      invoiceId: invoice.id,
++      sentBy: actorId,
++      sentAt: new Date().toISOString(),
++    })
++
++    sentCount += 1
++  }
++
++  return {
++    targetCount: overdueInvoices.length,
++    sentCount,
++    skippedCount,
++  }
++}

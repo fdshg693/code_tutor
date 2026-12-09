@@ -29,11 +29,11 @@ flowchart LR
 - [x] AI モデル ID の正規化（`gpt-6-luna` へ完全統一・他モデル一切不使用）、入力文字数制限、検証・API 成功後のアトミックなクォータ消費へ修正
 - [x] 初期検証フェーズではアプリ内 Stripe 課金を一時停止（`ENABLE_BILLING=false`、テスト決済表記・誇大コピーを除去）し、課金解放前に法務 4ページを整備する前提で整理＋ルール/ドキュメント同期
 
-### Phase 1: MVP 構築＆実 AI エージェント問題 5〜10件投入（Week 2〜4 / 15〜25時間）
-- [ ] マルチファイル／Git 差分ケースのディレクトリ規約（`content/review-cases/<case-id>/`）を確定し、`import.meta.glob(..., { eager: true, query: '?raw' })` ベースの静的ローダーを実装（`rubric.md` はサーバー側のみ参照）
-- [ ] PR レビュー風「ファイル切替・ファイル単位差分チェック UI」＋レビュー記述フォームを実装
-- [ ] OpenAI Response API による AI 構造化採点 API（`score`, `matchedIssues`, `missedIssues`, `weaknessTags`）を実装し、既存の `progress` / `mistakes` / `bookmarks` へ連携
-- [ ] ローカルで実際に AI コーディングエージェント（Claude Code / Cursor / Codex 等）を動かし、リアルな失敗 PR ケースを **5〜10件** 作成
+### Phase 1: MVP 構築＆実 AI エージェント問題 5〜10件投入（Week 2〜4 / 15〜25時間） ✅ 完了
+- [x] マルチファイル／Git 差分ケースのディレクトリ規約（`content/review-cases/<case-id>/`）を確定し、`import.meta.glob(..., { eager: true, query: '?raw' })` ベースの静的ローダーを実装（`rubric.md` はサーバー側のみ参照）
+- [x] PR レビュー風「ファイル切替・ファイル単位差分チェック UI」＋レビュー記述フォームを実装
+- [x] OpenAI Response API による AI 構造化採点 API（`score`, `matchedIssues`, `missedIssues`, `weaknessTags`）を実装し、既存の `progress` / `mistakes` / `bookmarks` へ連携
+- [x] ローカルで実際に AI コーディングエージェント（Claude Code / Cursor / Codex 等）を動かし、リアルな失敗 PR ケースを **5〜10件** 作成
   - テーマ例: 認証/認可漏れ、エッジケースバグ、DB 競合・N+1、フロント XSS / 状態不整合、既存設計との不整合
 
 ### Phase 2: 集客・反応検証（Week 4〜6 / 5〜10時間）

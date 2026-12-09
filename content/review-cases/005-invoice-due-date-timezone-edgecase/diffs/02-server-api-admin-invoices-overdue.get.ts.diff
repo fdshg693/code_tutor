@@ -1,0 +1,29 @@
+--- /dev/null
++++ b/server/api/admin/invoices/overdue.get.ts
+@@ -0,0 +1,24 @@
++import { defineEventHandler } from 'h3'
++import { requireStaff } from '~/server/utils/auth/staff'
++import { listIssuedInvoices } from '~/server/services/invoices'
++import { calculateOverdueDays, isInvoiceOverdue } from '~/server/utils/invoice-due-date'
++
++export default defineEventHandler(async (event) => {
++  await requireStaff(event, 'invoices.read')
++
++  const issuedInvoices = await listIssuedInvoices()
++  const now = new Date()
++
++  const overdueItems = issuedInvoices
++    .filter(invoice => isInvoiceOverdue(invoice.dueDate, now))
++    .map(invoice => ({
++      id: invoice.id,
++      invoiceNumber: invoice.invoiceNumber,
++      customerName: invoice.customerName,
++      dueDate: invoice.dueDate,
++      overdueDays: calculateOverdueDays(invoice.dueDate, now),
++    }))
++
++  return {
++    total: overdueItems.length,
++    items: overdueItems,
++  }
++})

@@ -1,0 +1,17 @@
+--- /dev/null
++++ b/server/api/admin/invoices/send-reminders.post.ts
+@@ -0,0 +1,14 @@
++import { defineEventHandler } from 'h3'
++import { requireStaff } from '~/server/utils/auth/staff'
++import { sendOverdueInvoiceReminders } from '~/server/services/invoice-reminders'
++
++export default defineEventHandler(async (event) => {
++  const staff = await requireStaff(event, 'invoices.issue')
++
++  const summary = await sendOverdueInvoiceReminders(staff.id)
++
++  return {
++    ok: true,
++    ...summary,
++  }
++})

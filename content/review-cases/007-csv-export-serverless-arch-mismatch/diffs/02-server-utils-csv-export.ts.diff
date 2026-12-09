@@ -1,0 +1,35 @@
+--- /dev/null
++++ b/server/utils/csv-export.ts
+@@ -0,0 +1,33 @@
++import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
++import { join } from 'node:path'
++
++export interface InvoiceCsvRow {
++  invoiceNumber: string
++  customerName: string
++  totalAmount: number
++  status: string
++  dueDate: string | null
++  memo: string | null
++}
++
++export function exportInvoicesToCsvBuffer(month: string, rows: InvoiceCsvRow[]): Buffer {
++  const exportDir = join(process.cwd(), 'tmp', 'exports')
++  mkdirSync(exportDir, { recursive: true })
++
++  const filePath = join(exportDir, `invoices-${month}.csv`)
++  const header = '請求書番号,取引先名,税込金額,ステータス,支払期限,備考'
++  const bodyLines = rows.map(row => [
++    row.invoiceNumber,
++    row.customerName,
++    String(row.totalAmount),
++    row.status,
++    row.dueDate ?? '',
++    row.memo ?? '',
++  ].join(','))
++
++  const csvContent = [header, ...bodyLines].join('\n')
++  writeFileSync(filePath, csvContent, 'utf-8')
++
++  return readFileSync(filePath)
++}

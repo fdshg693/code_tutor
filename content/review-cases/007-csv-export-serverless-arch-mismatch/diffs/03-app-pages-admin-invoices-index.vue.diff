@@ -1,0 +1,14 @@
+--- a/app/pages/admin/invoices/index.vue
++++ b/app/pages/admin/invoices/index.vue
+@@ -12,6 +12,13 @@
+       <div class="flex items-center gap-2">
+         <input v-model="selectedMonth" type="month" class="border rounded px-2 py-1 text-sm">
++        <a
++          :href="`/api/admin/invoices/export?month=${selectedMonth}`"
++          class="px-3 py-1.5 rounded bg-slate-800 text-white text-sm"
++        >
++          CSV ダウンロード
++        </a>
+       </div>
+     </div>
+   </section>

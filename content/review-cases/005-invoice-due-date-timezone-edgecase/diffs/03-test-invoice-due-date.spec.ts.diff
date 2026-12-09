@@ -1,0 +1,19 @@
+--- /dev/null
++++ b/test/unit/invoice-due-date.spec.ts
+@@ -0,0 +1,22 @@
++import { describe, expect, it } from 'vitest'
++import { calculateOverdueDays, isInvoiceOverdue } from '~/server/utils/invoice-due-date'
++
++describe('invoice-due-date', () => {
++  it('marks past due date as overdue', () => {
++    const now = new Date('2026-05-10T12:00:00Z')
++    expect(isInvoiceOverdue('2026-05-01', now)).toBe(true)
++    expect(calculateOverdueDays('2026-05-01', now)).toBe(10)
++  })
++
++  it('does not mark future due date as overdue', () => {
++    const now = new Date('2026-05-01T12:00:00Z')
++    expect(isInvoiceOverdue('2026-05-10', now)).toBe(false)
++    expect(calculateOverdueDays('2026-05-10', now)).toBe(0)
++  })
++})

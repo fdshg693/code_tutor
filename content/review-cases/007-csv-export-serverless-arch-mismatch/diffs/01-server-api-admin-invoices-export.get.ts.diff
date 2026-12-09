@@ -1,0 +1,28 @@
+--- /dev/null
++++ b/server/api/admin/invoices/export.get.ts
+@@ -0,0 +1,27 @@
++import { createError, defineEventHandler, getCookie, getQuery, setHeader } from 'h3'
++import { listInvoicesByMonth } from '~/server/services/invoices'
++import { exportInvoicesToCsvBuffer } from '~/server/utils/csv-export'
++
++export default defineEventHandler(async (event) => {
++  const sessionId = getCookie(event, 'session_id')
++  if (!sessionId) {
++    throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
++  }
++
++  const query = getQuery(event)
++  const month = String(query.month || '2026-05')
++
++  const invoices = await listInvoicesByMonth(month)
++  const csvBuffer = exportInvoicesToCsvBuffer(month, invoices)
++
++  setHeader(event, 'Content-Type', 'text/csv; charset=utf-8')
++  setHeader(
++    event,
++    'Content-Disposition',
++    `attachment; filename="invoices-${month}.csv"`,
++  )
++
++  return csvBuffer
++})

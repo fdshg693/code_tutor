@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 4: 実 AI コーディングエージェント問題 5〜10件の制作・投入と総合検証

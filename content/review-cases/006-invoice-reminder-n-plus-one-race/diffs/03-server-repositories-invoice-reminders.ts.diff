@@ -1,0 +1,44 @@
+--- /dev/null
++++ b/server/repositories/invoice-reminders.ts
+@@ -0,0 +1,42 @@
++import { db } from '~/server/utils/db'
++
++export async function listOverdueIssuedInvoices() {
++  const result = await db.execute({
++    sql: `SELECT id, invoice_number, customer_id, total_amount, due_date
++          FROM invoices
++          WHERE status = 'issued' AND due_date < date('now', '+9 hours')`,
++    args: [],
++  })
++  return result.rows
++}
++
++export async function findLatestReminderByInvoiceId(invoiceId: number) {
++  const result = await db.execute({
++    sql: `SELECT id, sent_at FROM invoice_reminders
++          WHERE invoice_id = ?
++          ORDER BY sent_at DESC
++          LIMIT 1`,
++    args: [invoiceId],
++  })
++  return result.rows[0] ?? null
++}
++
++export async function findCustomerById(customerId: number) {
++  const result = await db.execute({
++    sql: `SELECT id, name, billing_email FROM customers WHERE id = ?`,
++    args: [customerId],
++  })
++  return result.rows[0] ?? null
++}
++
++export async function insertReminderLog(params: {
++  invoiceId: number
++  sentBy: number
++  sentAt: string
++}) {
++  await db.execute({
++    sql: `INSERT INTO invoice_reminders (invoice_id, sent_by, sent_at) VALUES (?, ?, ?)`,
++    args: [params.invoiceId, params.sentBy, params.sentAt],
++  })
++}

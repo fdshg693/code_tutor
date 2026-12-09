@@ -1,0 +1,33 @@
+--- /dev/null
++++ b/server/utils/invoice-due-date.ts
+@@ -0,0 +1,28 @@
++const MS_PER_DAY = 1000 * 60 * 60 * 24
++
++/**
++ * 請求書が支払期限を過ぎているかを判定する
++ */
++export function isInvoiceOverdue(dueDate: string | null | undefined, now: Date = new Date()): boolean {
++  const due = new Date(dueDate as string)
++  return now.getTime() >= due.getTime()
++}
++
++/**
++ * 支払期限からの経過日数（延滞日数）を返す
++ */
++export function calculateOverdueDays(dueDate: string | null | undefined, now: Date = new Date()): number {
++  if (!dueDate) {
++    return 0
++  }
++
++  const due = new Date(dueDate)
++  const diffMs = now.getTime() - due.getTime()
++  if (diffMs <= 0) {
++    return 0
++  }
++
++  return Math.ceil(diffMs / MS_PER_DAY)
++}
++
++export function formatOverdueLabel(days: number): string {
++  return `${days}日延滞`
++}
