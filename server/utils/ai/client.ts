@@ -1,5 +1,11 @@
 import OpenAI from 'openai'
-import type { CallOpenAIOptions, CallOpenAIJsonOptions, CallOpenAIResult } from './types'
+import type {
+  CallOpenAIOptions,
+  CallOpenAIJsonOptions,
+  CallOpenAIResult,
+  CallOpenAIStructuredOptions,
+  CallOpenAIStructuredResult,
+} from './types'
 
 /**
  * 本プロジェクトで統一使用する OpenAI モデル ID
@@ -153,7 +159,7 @@ export async function callOpenAIJson<T>(options: CallOpenAIJsonOptions<T>): Prom
   // APIキー未設定時はモック応答を返す
   if (!client) {
     if (typeof mockResponse === 'function') {
-      return mockResponse(userPrompt, context)
+      return (mockResponse as (prompt: string, ctx?: typeof context) => T)(userPrompt, context)
     }
     if (mockResponse !== undefined) {
       return mockResponse
@@ -167,7 +173,7 @@ export async function callOpenAIJson<T>(options: CallOpenAIJsonOptions<T>): Prom
     maxTokens,
     context,
     mockResponse: typeof mockResponse === 'function'
-      ? () => JSON.stringify(mockResponse(userPrompt, context))
+      ? () => JSON.stringify((mockResponse as (prompt: string, ctx?: typeof context) => T)(userPrompt, context))
       : mockResponse ? JSON.stringify(mockResponse) : undefined,
   })
 
@@ -199,4 +205,83 @@ export async function callOpenAIJson<T>(options: CallOpenAIJsonOptions<T>): Prom
   }
 
   return parsed
+}
+
+/**
+ * OpenAI Response API の text.format (json_schema, strict: true) を用いて
+ * スキーマ強制された構造化出力を取得し、サーバー側パーサー（zod 等）で厳密検証する。
+ *
+ * - モデルは gpt-6-luna 固定（他モデルへのフォールバックなし）
+ * - APIキー未設定時のみ mockResponse を parse 検証して usedMock: true で返却
+ * - 実 API 失敗・JSON パース失敗・スキーマ検証失敗時はそのままエラーをスロー（モックへフォールバックしない）
+ */
+export async function callOpenAIStructuredWithMeta<T>(
+  options: CallOpenAIStructuredOptions<T>,
+): Promise<CallOpenAIStructuredResult<T>> {
+  const {
+    systemPrompt,
+    userPrompt,
+    schemaName,
+    jsonSchema,
+    parse,
+    maxTokens = 2500,
+    mockResponse,
+    context,
+  } = options
+
+  const { client, model } = createOpenAIClient()
+
+  // APIキー未設定時はモック応答を返す（クォータ非消費対象）
+  if (!client) {
+    if (typeof mockResponse === 'function') {
+      const generated = (mockResponse as (prompt: string, ctx?: typeof context) => T)(userPrompt, context)
+      return {
+        data: parse(generated),
+        usedMock: true,
+      }
+    }
+    if (mockResponse !== undefined) {
+      return {
+        data: parse(mockResponse),
+        usedMock: true,
+      }
+    }
+    throw new Error('OpenAI APIキーが設定されていません。')
+  }
+
+  const response = await client.responses.create({
+    model,
+    instructions: systemPrompt,
+    input: userPrompt,
+    max_output_tokens: maxTokens,
+    text: {
+      format: {
+        type: 'json_schema',
+        name: schemaName,
+        strict: true,
+        schema: jsonSchema,
+      },
+    },
+  })
+
+  const rawText = response.output_text?.trim()
+  if (!rawText) {
+    throw new Error('AIからの構造化応答が空でした。')
+  }
+
+  let parsedJson: unknown
+  try {
+    parsedJson = JSON.parse(rawText)
+  }
+  catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err)
+    throw new Error(`AIの構造化出力のJSONパースに失敗しました: ${errMsg}`, { cause: err })
+  }
+
+  const validated = parse(parsedJson)
+
+  return {
+    data: validated,
+    usedMock: false,
+  }
 }

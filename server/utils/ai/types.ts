@@ -94,3 +94,53 @@ export interface CallOpenAIJsonOptions<T> {
   context?: AIServiceContext
   validate?: (parsed: T) => boolean | string
 }
+
+export interface CallOpenAIStructuredOptions<T> {
+  systemPrompt: string
+  userPrompt: string
+  schemaName: string
+  jsonSchema: Record<string, unknown>
+  parse: (data: unknown) => T
+  maxTokens?: number
+  mockResponse?: T | ((userPrompt: string, context?: AIServiceContext) => T)
+  context?: AIServiceContext
+}
+
+export interface CallOpenAIStructuredResult<T> {
+  /** スキーマ検証済みの構造化出力データ */
+  data: T
+  /** APIキー未設定によるモック応答かどうか */
+  usedMock: boolean
+}
+
+export type ReviewIssueSeverity = 'high' | 'medium' | 'low'
+
+export interface ReviewIssueFeedback {
+  title: string
+  severity: ReviewIssueSeverity
+  file?: string
+  explanation: string
+}
+
+export interface ReviewEvaluationResult {
+  score: number
+  passed: boolean
+  summary: string
+  matchedIssues: ReviewIssueFeedback[]
+  missedIssues: ReviewIssueFeedback[]
+  weaknessTags: string[]
+}
+
+export interface ReviewEvaluationApiResponse {
+  caseId: string
+  evaluation: ReviewEvaluationResult
+  quota: {
+    usageCount: number
+    limit: number
+    remaining: number
+    resetAt: number
+    tier: 'free' | 'basic' | string
+    isLimitReached: boolean
+  }
+  usedMock: boolean
+}

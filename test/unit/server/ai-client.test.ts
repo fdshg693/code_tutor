@@ -1,10 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
+import { z } from 'zod'
 import {
   DEFAULT_OPENAI_MODEL,
   callOpenAI,
   callOpenAIWithMeta,
   callOpenAIJson,
+  callOpenAIStructuredWithMeta,
   createOpenAIClient,
   getOpenAIConfig,
 } from '~/server/utils/ai/client'
@@ -222,6 +224,108 @@ describe('Server AI Client (server/utils/ai/client.ts)', () => {
         userPrompt: 'user',
         validate: (data: Record<string, unknown>) => Boolean(data.question) || 'Question required',
       })).rejects.toThrow('Question required')
+    })
+  })
+
+  describe('callOpenAIStructuredWithMeta', () => {
+    const sampleSchema = z.object({
+      score: z.number().int().min(0).max(100),
+      summary: z.string().min(1),
+    })
+
+    const sampleJsonSchema = {
+      type: 'object',
+      additionalProperties: false,
+      required: ['score', 'summary'],
+      properties: {
+        score: { type: 'integer' },
+        summary: { type: 'string' },
+      },
+    }
+
+    it('should call Response API with text.format json_schema strict mode and return parsed data with usedMock: false', async () => {
+      mockCreate.mockResolvedValueOnce({
+        output_text: JSON.stringify({ score: 85, summary: '的確なレビューです' }),
+      })
+
+      const result = await callOpenAIStructuredWithMeta({
+        systemPrompt: 'system prompt',
+        userPrompt: 'user prompt',
+        schemaName: 'review_eval',
+        jsonSchema: sampleJsonSchema,
+        parse: raw => sampleSchema.parse(raw),
+        maxTokens: 1500,
+      })
+
+      expect(result).toEqual({
+        data: { score: 85, summary: '的確なレビューです' },
+        usedMock: false,
+      })
+      expect(mockCreate).toHaveBeenCalledWith({
+        model: 'gpt-6-luna',
+        instructions: 'system prompt',
+        input: 'user prompt',
+        max_output_tokens: 1500,
+        text: {
+          format: {
+            type: 'json_schema',
+            name: 'review_eval',
+            strict: true,
+            schema: sampleJsonSchema,
+          },
+        },
+      })
+      expect(mockChatCreate).not.toHaveBeenCalled()
+    })
+
+    it('should throw when zod validation fails on Response API output', async () => {
+      mockCreate.mockResolvedValueOnce({
+        output_text: JSON.stringify({ score: 'invalid-number', summary: '' }),
+      })
+
+      await expect(callOpenAIStructuredWithMeta({
+        systemPrompt: 'system prompt',
+        userPrompt: 'user prompt',
+        schemaName: 'review_eval',
+        jsonSchema: sampleJsonSchema,
+        parse: raw => sampleSchema.parse(raw),
+      })).rejects.toThrow()
+    })
+
+    it('should throw when Response API returns non-JSON output', async () => {
+      mockCreate.mockResolvedValueOnce({
+        output_text: 'not valid json',
+      })
+
+      await expect(callOpenAIStructuredWithMeta({
+        systemPrompt: 'system prompt',
+        userPrompt: 'user prompt',
+        schemaName: 'review_eval',
+        jsonSchema: sampleJsonSchema,
+        parse: raw => sampleSchema.parse(raw),
+      })).rejects.toThrow('JSONパースに失敗しました')
+    })
+
+    it('should return mock data with usedMock: true when API key is missing', async () => {
+      mockRuntimeConfig = {
+        openaiApiKey: '',
+        openaiModel: 'gpt-6-luna',
+      }
+
+      const result = await callOpenAIStructuredWithMeta({
+        systemPrompt: 'system prompt',
+        userPrompt: 'user prompt',
+        schemaName: 'review_eval',
+        jsonSchema: sampleJsonSchema,
+        parse: raw => sampleSchema.parse(raw),
+        mockResponse: () => ({ score: 75, summary: 'モック採点です' }),
+      })
+
+      expect(result).toEqual({
+        data: { score: 75, summary: 'モック採点です' },
+        usedMock: true,
+      })
+      expect(mockCreate).not.toHaveBeenCalled()
     })
   })
 })

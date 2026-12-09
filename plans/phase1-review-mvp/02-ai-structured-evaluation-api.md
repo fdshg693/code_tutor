@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 2: AI 構造化採点 API と学習データ（`progress`/`mistakes`）連携

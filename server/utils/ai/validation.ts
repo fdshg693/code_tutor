@@ -6,10 +6,20 @@ import { createError } from 'h3'
  */
 export const AI_INPUT_LIMITS = {
   USER_PROMPT_MAX_LENGTH: 2000,
+  REVIEW_COMMENT_MIN_LENGTH: 10,
+  REVIEW_COMMENT_MAX_LENGTH: 2000,
+  CASE_ID_MAX_LENGTH: 100,
   CODE_MAX_LENGTH: 8000,
   CONTEXT_MAX_LENGTH: 4000,
   GENRE_MAX_LENGTH: 100,
 } as const
+
+const REVIEW_CASE_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+export interface ValidatedReviewEvaluateRequestBody {
+  caseId: string
+  reviewComment: string
+}
 
 export interface ValidatedOpenAIRequestBody {
   prompt?: string
@@ -88,5 +98,63 @@ export function validateOpenAIRequestBody(body: unknown): ValidatedOpenAIRequest
     question: validateOptionalStringField(record.question, 'question', AI_INPUT_LIMITS.CONTEXT_MAX_LENGTH),
     databasesInfo: validateOptionalStringField(record.databasesInfo, 'databasesInfo', AI_INPUT_LIMITS.CONTEXT_MAX_LENGTH),
     genre: validateOptionalStringField(record.genre, 'genre', AI_INPUT_LIMITS.GENRE_MAX_LENGTH),
+  }
+}
+
+/**
+ * POST /api/review/evaluate リクエストボディの型・必須・文字数制限・形式を検証する。
+ */
+export function validateReviewEvaluateRequestBody(body: unknown): ValidatedReviewEvaluateRequestBody {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Bad Request',
+      message: 'リクエストボディの形式が不正です。',
+      data: {
+        code: 'AI_INVALID_INPUT',
+      },
+    })
+  }
+
+  const record = body as Record<string, unknown>
+
+  const rawCaseId = validateOptionalStringField(record.caseId, 'caseId', AI_INPUT_LIMITS.CASE_ID_MAX_LENGTH)
+  const caseId = rawCaseId?.trim() ?? ''
+  if (!caseId || !REVIEW_CASE_ID_PATTERN.test(caseId)) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Bad Request',
+      message: '有効な caseId を指定してください。',
+      data: {
+        code: 'AI_INVALID_INPUT',
+        field: 'caseId',
+      },
+    })
+  }
+
+  const rawComment = validateOptionalStringField(
+    record.reviewComment,
+    'reviewComment',
+    AI_INPUT_LIMITS.REVIEW_COMMENT_MAX_LENGTH,
+  )
+  const reviewComment = rawComment?.trim() ?? ''
+
+  if (reviewComment.length < AI_INPUT_LIMITS.REVIEW_COMMENT_MIN_LENGTH) {
+    throw createError({
+      statusCode: 400,
+      statusMessage: 'Bad Request',
+      message: `レビューコメントは${AI_INPUT_LIMITS.REVIEW_COMMENT_MIN_LENGTH}文字以上で入力してください。`,
+      data: {
+        code: 'AI_INPUT_TOO_SHORT',
+        field: 'reviewComment',
+        minLength: AI_INPUT_LIMITS.REVIEW_COMMENT_MIN_LENGTH,
+        actualLength: reviewComment.length,
+      },
+    })
+  }
+
+  return {
+    caseId,
+    reviewComment,
   }
 }
