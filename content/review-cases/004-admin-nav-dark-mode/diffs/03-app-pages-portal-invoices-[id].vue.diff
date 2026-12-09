@@ -1,0 +1,11 @@
+--- a/app/pages/portal/invoices/[id].vue
++++ b/app/pages/portal/invoices/[id].vue
+@@ -65,7 +65,7 @@ const { data, error } = await useFetch<PortalInvoiceDetail>(`/api/portal/invoice
+ .totals th { text-align: left; font-weight: normal; padding-right: 24px; }
+ .notes, .pre { white-space: pre-wrap; }
+ .parties { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+-.to { font-size: 18px; border-bottom: 1px solid #111; padding-bottom: 4px; }
++.to { font-size: 18px; border-bottom: 1px solid currentColor; padding-bottom: 4px; }
+ .issuer { text-align: right; }
+ @media print { .no-print { display: none; } }
+ </style>

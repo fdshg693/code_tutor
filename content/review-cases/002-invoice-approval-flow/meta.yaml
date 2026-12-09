@@ -1,0 +1,17 @@
+id: 002-invoice-approval-flow
+numericId: 2
+title: 高額な請求書の発行前承認フロー
+summary: 税込30万円以上の請求書を、経理の承認を受けてからでないと発行できないようにすることを目的として AI エージェントが生成した PR
+  の一部。権限と業務ルールの観点でレビューしてください。
+difficulty: intermediate
+difficultyLevel: 2
+language: TypeScript
+category: security
+tags:
+  - security
+  - authorization
+  - approval-workflow
+  - business-rules
+estimatedMinutes: 10
+prTitle: "feat(invoices): require accounting approval before issuing large invoices"
+authorAgent: "Claude Code"

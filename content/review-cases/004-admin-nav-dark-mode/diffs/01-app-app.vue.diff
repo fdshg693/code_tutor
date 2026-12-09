@@ -1,0 +1,16 @@
+--- a/app/app.vue
++++ b/app/app.vue
+@@ -1,3 +1,12 @@
++<script setup lang="ts">
++const { theme } = useTheme()
++useHead({
++  htmlAttrs: { 'data-theme': computed(() => (theme.value === 'system' ? undefined : theme.value)) },
++})
++</script>
++
+ <template>
+-  <NuxtPage />
++  <NuxtLayout>
++    <NuxtPage />
++  </NuxtLayout>
+ </template>

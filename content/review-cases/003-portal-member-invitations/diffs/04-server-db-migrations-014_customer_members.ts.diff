@@ -1,0 +1,30 @@
+--- /dev/null
++++ b/server/db/migrations/014_customer_members.ts
+@@ -0,0 +1,27 @@
++import type { Migration } from '../migrate'
++
++/**
++ * 取引先ポータルのアカウントを1社につき複数にする。customer_id の一意制約を外し、
++ * 同じ会社のメンバーを招待するための招待テーブルを足す。
++ */
++export default {
++  id: '014_customer_members',
++  up: `
++    DROP INDEX users_customer_id;
++    CREATE INDEX users_customer_id ON users(customer_id) WHERE customer_id IS NOT NULL;
++
++    -- 招待。トークンそのものは保存せずハッシュだけ持つ（メール本文のリンクにだけ載る）
++    CREATE TABLE customer_invitations (
++      id INTEGER PRIMARY KEY AUTOINCREMENT,
++      customer_id INTEGER NOT NULL REFERENCES customers(id),
++      email TEXT NOT NULL,
++      token_hash TEXT NOT NULL UNIQUE,
++      invited_by INTEGER NOT NULL REFERENCES users(id),
++      expires_at TEXT NOT NULL,
++      accepted_at TEXT,
++      revoked_at TEXT,
++      created_at TEXT NOT NULL
++    );
++    CREATE INDEX customer_invitations_customer ON customer_invitations(customer_id);
++  `,
++} satisfies Migration

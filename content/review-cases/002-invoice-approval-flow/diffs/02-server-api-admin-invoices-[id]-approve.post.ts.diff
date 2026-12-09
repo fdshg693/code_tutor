@@ -1,0 +1,12 @@
+--- /dev/null
++++ b/server/api/admin/invoices/[id]/approve.post.ts
+@@ -0,0 +1,9 @@
++import { defineEventHandler } from 'h3'
++import { approveInvoice } from '../../../../services/invoice-approval'
++import { requireStaff } from '../../../../utils/auth'
++import { parseIdParam } from '../../../../utils/http'
++
++export default defineEventHandler((event) => {
++  const actor = requireStaff(event, 'invoices.approve')
++  return approveInvoice(actor, parseIdParam(event))
++})

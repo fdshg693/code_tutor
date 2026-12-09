@@ -1,0 +1,19 @@
+--- a/app/layouts/portal.vue
++++ b/app/layouts/portal.vue
+@@ -9,6 +9,7 @@ const { user, logout } = useCurrentUser()
+       <span class="spacer" />
+       <span>{{ user?.name }} 様</span>
+       <NuxtLink to="/account/password">パスワード変更</NuxtLink>
++      <ThemeSwitcher />
+       <button type="button" @click="logout">ログアウト</button>
+     </header>
+     <main class="main">
+@@ -18,7 +19,7 @@ const { user, logout } = useCurrentUser()
+ </template>
+ 
+ <style scoped>
+-.header { display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: #1e3a8a; color: #fff; }
++.header { display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: light-dark(#1e3a8a, #172554); color: #fff; }
+ .header a { color: #dbeafe; text-decoration: none; }
+ .brand { color: #fff !important; font-weight: 700; }
+ .spacer { flex: 1; }

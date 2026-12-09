@@ -1,0 +1,80 @@
+--- a/server/services/invoice-state.ts
++++ b/server/services/invoice-state.ts
+@@ -1,35 +1,42 @@
+-import type { InvoiceStatus } from '../repositories/invoices'
+-import { conflict } from '../utils/errors'
+-
+-/**
+- * 請求書の状態遷移（ADR-0004）。状態を変える処理は必ず assertTransition() を通す。
+- * 「期限超過」は状態ではなく、発行済みで支払期限を過ぎていることから導く（isOverdue）。
+- */
+-const TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
+-  draft: ['issued'],
+-  issued: ['paid', 'void'],
+-  // 入金の取消で発行済みに戻る
+-  paid: ['issued'],
+-  void: [],
+-}
+-
+-const LABELS: Record<InvoiceStatus, string> = {
+-  draft: '下書き',
+-  issued: '発行済み',
+-  paid: '入金済み',
+-  void: '取消',
+-}
+-
+-export function canTransition(from: InvoiceStatus, to: InvoiceStatus): boolean {
+-  return TRANSITIONS[from].includes(to)
+-}
+-
+-export function assertTransition(from: InvoiceStatus, to: InvoiceStatus): void {
+-  if (!canTransition(from, to)) {
+-    throw conflict('invalid_transition', `${LABELS[from]}の請求書を${LABELS[to]}にはできません`)
+-  }
+-}
+-
+-export function isOverdue(invoice: { status: InvoiceStatus, dueDate: string | null }, today: string): boolean {
+-  return invoice.status === 'issued' && invoice.dueDate !== null && invoice.dueDate < today
+-}
++import type { InvoiceStatus } from '../repositories/invoices'
++import { conflict } from '../utils/errors'
++
++/**
++ * 請求書の状態遷移（ADR-0004）。状態を変える処理は必ず assertTransition() を通す。
++ * 「期限超過」は状態ではなく、発行済みで支払期限を過ぎていることから導く（isOverdue）。
++ */
++const TRANSITIONS: Record<InvoiceStatus, readonly InvoiceStatus[]> = {
++  draft: ['issued'],
++  issued: ['paid', 'void'],
++  // 入金の取消で発行済みに戻る
++  paid: ['issued'],
++  void: [],
++}
++
++const LABELS: Record<InvoiceStatus, string> = {
++  draft: '下書き',
++  issued: '発行済み',
++  paid: '入金済み',
++  void: '取消',
++}
++
++export function canTransition(from: InvoiceStatus, to: InvoiceStatus): boolean {
++  return TRANSITIONS[from].includes(to)
++}
++
++export function assertTransition(from: InvoiceStatus, to: InvoiceStatus): void {
++  if (!canTransition(from, to)) {
++    throw conflict('invalid_transition', `${LABELS[from]}の請求書を${LABELS[to]}にはできません`)
++  }
++}
++
++export function isOverdue(invoice: { status: InvoiceStatus, dueDate: string | null }, today: string): boolean {
++  return invoice.status === 'issued' && invoice.dueDate !== null && invoice.dueDate < today
++}
++
++/** 税込合計がこの金額以上の請求書は、経理の承認がないと発行できない */
++export const APPROVAL_THRESHOLD = 300_000
++
++export function requiresApproval(total: number): boolean {
++  return total >= APPROVAL_THRESHOLD
++}

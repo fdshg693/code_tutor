@@ -1,0 +1,17 @@
+--- /dev/null
++++ b/server/api/portal/members/[id].patch.ts
+@@ -0,0 +1,14 @@
++import { defineEventHandler } from 'h3'
++import { z } from 'zod'
++import { setMemberDisabled } from '../../../services/portal-members'
++import { requireCustomer } from '../../../utils/auth'
++import { parseBody, parseIdParam } from '../../../utils/http'
++
++const bodySchema = z.object({ disabled: z.boolean() })
++
++export default defineEventHandler(async (event) => {
++  const user = requireCustomer(event)
++  const id = parseIdParam(event)
++  const { disabled } = await parseBody(event, bodySchema)
++  return { member: setMemberDisabled(user, user.customerId, id, disabled) }
++})

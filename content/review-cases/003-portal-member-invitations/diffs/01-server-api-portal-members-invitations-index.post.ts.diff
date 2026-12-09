@@ -1,0 +1,14 @@
+--- /dev/null
++++ b/server/api/portal/members/invitations/index.post.ts
+@@ -0,0 +1,11 @@
++import { defineEventHandler, setResponseStatus } from 'h3'
++import { inviteMember, invitationInput } from '../../../../services/portal-members'
++import { requireCustomer } from '../../../../utils/auth'
++import { parseBody } from '../../../../utils/http'
++
++export default defineEventHandler(async (event) => {
++  const user = requireCustomer(event)
++  const input = await parseBody(event, invitationInput)
++  setResponseStatus(event, 201)
++  return { invitation: inviteMember(user, user.customerId, input) }
++})

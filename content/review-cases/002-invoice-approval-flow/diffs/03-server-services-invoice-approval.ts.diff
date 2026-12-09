@@ -1,0 +1,66 @@
+--- /dev/null
++++ b/server/services/invoice-approval.ts
+@@ -0,0 +1,63 @@
++import { z } from 'zod'
++import { withTransaction } from '../db/client'
++import { clearApproval, setApproved, setApprovalRequested } from '../repositories/invoices'
++import { conflict, httpError } from '../utils/errors'
++import { recordAudit } from './audit'
++import type { CurrentUser } from './auth'
++import { APPROVAL_THRESHOLD, requiresApproval } from './invoice-state'
++import type { InvoiceDetail } from './invoices'
++import { assertDraft, getInvoice, getInvoiceDetail } from './invoices'
++
++export const rejectInput = z.object({
++  reason: z.string().trim().min(1, '差し戻しの理由を入力してください').max(500),
++})
++
++/**
++ * 営業などが、税込合計が基準（APPROVAL_THRESHOLD）以上の下書きについて承認を依頼する。
++ * 依頼のあと下書きを編集すると、依頼は取り消される（金額が変わるため）。
++ */
++export function requestApproval(actor: CurrentUser, id: number, now = new Date()): InvoiceDetail {
++  return withTransaction(() => {
++    const invoice = getInvoice(id)
++    assertDraft(invoice)
++    const detail = getInvoiceDetail(id)
++    if (!requiresApproval(detail.totals.total)) {
++      throw httpError(422, 'approval_not_required', `税込${APPROVAL_THRESHOLD.toLocaleString('ja-JP')}円未満の請求書は承認が不要です`)
++    }
++    if (invoice.approvalStatus === 'requested') throw conflict('already_requested', 'すでに承認を依頼しています')
++    if (invoice.approvalStatus === 'approved') throw conflict('already_approved', 'すでに承認されています')
++    setApprovalRequested(id, actor.id, now.toISOString())
++    recordAudit(actor, { action: 'invoice.approval_request', entityType: 'invoice', entityId: id, detail: { total: detail.totals.total } }, now)
++    return getInvoiceDetail(id)
++  })
++}
++
++/** 経理が承認する。承認した金額と同じ内容でないと発行できない。依頼者本人は承認できない */
++export function approveInvoice(actor: CurrentUser, id: number, now = new Date()): InvoiceDetail {
++  return withTransaction(() => {
++    const invoice = getInvoice(id)
++    assertDraft(invoice)
++    if (invoice.approvalStatus === 'none') throw conflict('not_requested', '承認が依頼されていません')
++    if (invoice.approvalStatus === 'approved') throw conflict('already_approved', 'すでに承認されています')
++    if (invoice.approvalRequestedBy === actor.id) {
++      throw httpError(403, 'self_approval', '自分で依頼した請求書は自分では承認できません。ほかの承認者に依頼してください')
++    }
++    const { totals } = getInvoiceDetail(id)
++    setApproved(id, actor.id, totals.total, now.toISOString())
++    recordAudit(actor, { action: 'invoice.approve', entityType: 'invoice', entityId: id, detail: { total: totals.total, requestedBy: invoice.approvalRequestedBy } }, now)
++    return getInvoiceDetail(id)
++  })
++}
++
++/** 承認依頼を差し戻す。下書きは承認依頼なしの状態に戻る */
++export function rejectApproval(actor: CurrentUser, id: number, reason: string, now = new Date()): InvoiceDetail {
++  const trimmed = rejectInput.parse({ reason }).reason
++  return withTransaction(() => {
++    const invoice = getInvoice(id)
++    assertDraft(invoice)
++    if (invoice.approvalStatus !== 'requested') throw conflict('not_requested', '承認待ちの請求書ではありません')
++    clearApproval(id, now.toISOString())
++    recordAudit(actor, { action: 'invoice.approval_reject', entityType: 'invoice', entityId: id, detail: { reason: trimmed, requestedBy: invoice.approvalRequestedBy } }, now)
++    return getInvoiceDetail(id)
++  })
++}

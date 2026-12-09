@@ -1,0 +1,175 @@
+--- /dev/null
++++ b/server/services/portal-members.ts
+@@ -0,0 +1,172 @@
++import { createHash, randomBytes } from 'node:crypto'
++import { z } from 'zod'
++import { withTransaction } from '../db/client'
++import { findCustomerById } from '../repositories/customers'
++import type { Invitation } from '../repositories/invitations'
++import {
++  findInvitationById,
++  findInvitationByTokenHash,
++  insertInvitation,
++  listPendingInvitations,
++  markInvitationAccepted,
++  revokeInvitation,
++  revokePendingInvitationsFor,
++} from '../repositories/invitations'
++import { deleteSessionsOfUser } from '../repositories/sessions'
++import { findUserByEmail, findUserById, insertUser, listUsersByCustomerId, setCustomerUserDisabled } from '../repositories/users'
++import { conflict, httpError, notFound } from '../utils/errors'
++import { hashPassword, MIN_PASSWORD_LENGTH } from '../utils/password'
++import { recordAudit } from './audit'
++import type { CurrentUser } from './auth'
++import { notifyPortalInvitation } from './notifications'
++
++/** 招待リンクの有効期間 */
++export const INVITATION_TTL_DAYS = 7
++/** 1社で同時に持てる未承諾の招待の上限（招待メールを外部へ大量に送る用途に使われないようにする） */
++export const MAX_PENDING_INVITATIONS = 10
++
++export const invitationInput = z.object({
++  email: z.email().transform(v => v.toLowerCase()),
++})
++
++export const acceptInvitationInput = z.object({
++  name: z.string().trim().min(1, '表示名を入力してください').max(100),
++  password: z.string().min(MIN_PASSWORD_LENGTH, `パスワードは${MIN_PASSWORD_LENGTH}文字以上にしてください`).max(200),
++})
++
++export interface PortalMember {
++  id: number
++  email: string
++  name: string
++  disabledAt: string | null
++  createdAt: string
++}
++
++export interface PortalInvitation {
++  id: number
++  email: string
++  invitedByName: string
++  expiresAt: string
++  createdAt: string
++}
++
++function hashToken(token: string): string {
++  return createHash('sha256').update(token).digest('hex')
++}
++
++function toInvitation(v: Invitation): PortalInvitation {
++  return { id: v.id, email: v.email, invitedByName: v.invitedByName, expiresAt: v.expiresAt, createdAt: v.createdAt }
++}
++
++export function listMembers(customerId: number, now = new Date()): { members: PortalMember[], invitations: PortalInvitation[] } {
++  return {
++    members: listUsersByCustomerId(customerId).map(u => ({ id: u.id, email: u.email, name: u.name, disabledAt: u.disabledAt, createdAt: u.createdAt })),
++    invitations: listPendingInvitations(customerId, now.toISOString()).map(toInvitation),
++  }
++}
++
++/**
++ * 取引先に新しいメンバーを招待する。招待メールは送信待ちに積まれ、リンクから本人がパスワードを決めて参加する。
++ * actor は取引先のメンバー本人、または社内スタッフ。同じメールアドレスへ再招待すると古いリンクは無効になる。
++ */
++export function inviteMember(actor: CurrentUser, customerId: number, rawInput: z.input<typeof invitationInput>, now = new Date()): PortalInvitation {
++  const input = invitationInput.parse(rawInput)
++  return withTransaction(() => {
++    const customer = findCustomerById(customerId)
++    if (!customer) throw notFound('取引先')
++    if (customer.archivedAt) throw conflict('archived_customer', 'アーカイブ済みの取引先にはメンバーを招待できません')
++    if (findUserByEmail(input.email)) throw conflict('duplicate_email', 'このメールアドレスはすでに登録されているため招待できません')
++
++    const nowIso = now.toISOString()
++    revokePendingInvitationsFor(customerId, input.email, nowIso)
++    if (listPendingInvitations(customerId, nowIso).length >= MAX_PENDING_INVITATIONS) {
++      throw httpError(422, 'too_many_invitations', `未承諾の招待は${MAX_PENDING_INVITATIONS}件までです。不要な招待を取り消してください`)
++    }
++
++    const token = randomBytes(32).toString('base64url')
++    const id = insertInvitation({
++      customerId,
++      email: input.email,
++      tokenHash: hashToken(token),
++      invitedBy: actor.id,
++      expiresAt: new Date(now.getTime() + INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000).toISOString(),
++    }, nowIso)
++    const invitation = findInvitationById(id)!
++    notifyPortalInvitation({ customerName: customer.name, invitedByName: actor.name, email: input.email, token, expiresAt: invitation.expiresAt }, now)
++    recordAudit(actor, { action: 'customer.portal_user.invite', entityType: 'customer', entityId: customerId, detail: { invitationId: id, email: input.email } }, now)
++    return toInvitation(invitation)
++  })
++}
++
++export function cancelInvitation(actor: CurrentUser, customerId: number, invitationId: number, now = new Date()): void {
++  withTransaction(() => {
++    const invitation = findInvitationById(invitationId)
++    // 他社の招待は存在しないものとして扱う
++    if (!invitation || invitation.customerId !== customerId) throw notFound('招待')
++    if (!revokeInvitation(invitationId, now.toISOString())) {
++      throw conflict('invitation_closed', 'この招待はすでに承諾または取り消されています')
++    }
++    recordAudit(actor, { action: 'customer.portal_user.invite_cancel', entityType: 'customer', entityId: customerId, detail: { invitationId, email: invitation.email } }, now)
++  })
++}
++
++/**
++ * メンバーを無効にする（退職などで使わせない）／有効に戻す。ログイン中のセッションも切る。
++ * 自分自身は無効にできない（取引先のメンバー全員が入れなくなるのを防ぐ）。
++ */
++export function setMemberDisabled(actor: CurrentUser, customerId: number, userId: number, disabled: boolean, now = new Date()): PortalMember {
++  return withTransaction(() => {
++    const target = findUserById(userId)
++    if (!target || target.role !== 'customer' || target.customerId !== customerId) throw notFound('メンバー')
++    if (target.id === actor.id) throw httpError(422, 'cannot_disable_self', '自分自身は無効にできません')
++    if (Boolean(target.disabledAt) !== disabled) {
++      setCustomerUserDisabled(userId, disabled ? now.toISOString() : null)
++      if (disabled) deleteSessionsOfUser(userId)
++      recordAudit(actor, { action: disabled ? 'customer.portal_user.disable' : 'customer.portal_user.enable', entityType: 'customer', entityId: customerId, detail: { userId, email: target.email } }, now)
++    }
++    const after = findUserById(userId)!
++    return { id: after.id, email: after.email, name: after.name, disabledAt: after.disabledAt, createdAt: after.createdAt }
++  })
++}
++
++function invalidInvitation() {
++  return httpError(404, 'invalid_invitation', '招待のリンクが無効か、期限が切れています。招待した方にもう一度依頼してください')
++}
++
++/** 有効な招待だけを返す（存在しない・承諾済み・取消・期限切れ・アーカイブ済みの取引先はすべて同じエラー） */
++function findUsableInvitation(token: string, now: Date): Invitation {
++  const invitation = findInvitationByTokenHash(hashToken(token))
++  if (!invitation || invitation.acceptedAt || invitation.revokedAt || invitation.expiresAt <= now.toISOString() || invitation.customerArchivedAt) {
++    throw invalidInvitation()
++  }
++  return invitation
++}
++
++/** 招待リンクを開いた人に見せる情報 */
++export function getInvitationForToken(token: string, now = new Date()): { email: string, customerName: string } {
++  const invitation = findUsableInvitation(token, now)
++  return { email: invitation.email, customerName: invitation.customerName }
++}
++
++/** 招待を承諾して、取引先のメンバーとして登録する。メールアドレスは招待されたものに固定 */
++export function acceptInvitation(token: string, rawInput: z.input<typeof acceptInvitationInput>, now = new Date()): { email: string } {
++  const input = acceptInvitationInput.parse(rawInput)
++  return withTransaction(() => {
++    const invitation = findUsableInvitation(token, now)
++    if (findUserByEmail(invitation.email)) {
++      throw conflict('duplicate_email', 'このメールアドレスはすでに登録されています。ログインしてください')
++    }
++    if (!markInvitationAccepted(invitation.id, now.toISOString())) throw invalidInvitation()
++    const userId = insertUser({
++      email: invitation.email,
++      name: input.name,
++      passwordHash: hashPassword(input.password),
++      role: 'customer',
++      customerId: invitation.customerId,
++      createdAt: now.toISOString(),
++    })
++    const actor: CurrentUser = { id: userId, email: invitation.email, name: input.name, role: 'customer', customerId: invitation.customerId }
++    recordAudit(actor, { action: 'customer.portal_user.join', entityType: 'customer', entityId: invitation.customerId, detail: { userId, invitationId: invitation.id, invitedBy: invitation.invitedBy } }, now)
++    return { email: invitation.email }
++  })
++}

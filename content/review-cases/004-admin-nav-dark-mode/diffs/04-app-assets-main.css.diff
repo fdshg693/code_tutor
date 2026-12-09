@@ -1,0 +1,52 @@
+--- a/app/assets/main.css
++++ b/app/assets/main.css
+@@ -1,18 +1,42 @@
+-:root { --border: #e5e7eb; --muted: #6b7280; --danger: #b91c1c; --accent: #1d4ed8; }
+-body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #1f2937; background: #f9fafb; font-size: 14px; }
++/*
++ * 色はここの変数にまとめる。light-dark(ライト, ダーク) は color-scheme で切り替わる。
++ * 既定は OS の設定に従い、<html data-theme="light|dark"> で固定できる（useTheme()）。
++ */
++:root {
++  color-scheme: light dark;
++  --bg: light-dark(#f9fafb, #0b1120);
++  --surface: light-dark(#fff, #111827);
++  --surface-muted: light-dark(#f3f4f6, #1f2937);
++  --text: light-dark(#1f2937, #e5e7eb);
++  --border: light-dark(#e5e7eb, #374151);
++  --muted: light-dark(#6b7280, #9ca3af);
++  --danger: light-dark(#b91c1c, #f87171);
++  --danger-bg: light-dark(#b91c1c, #b91c1c);
++  --accent: light-dark(#1d4ed8, #60a5fa);
++  --accent-bg: light-dark(#1d4ed8, #2563eb);
++  --alert-bg: light-dark(#fef2f2, #3b0d0d);
++  --alert-border: light-dark(#fca5a5, #7f1d1d);
++}
++:root[data-theme="light"] { color-scheme: light; }
++:root[data-theme="dark"] { color-scheme: dark; }
++/* 印刷は常にライト */
++@media print { :root, :root[data-theme] { color-scheme: light; } }
++
++body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; color: var(--text); background: var(--bg); font-size: 14px; }
++a { color: var(--accent); }
+ h1 { font-size: 20px; margin: 0 0 16px; }
+ h2 { font-size: 16px; margin: 24px 0 8px; }
+-table.list { width: 100%; border-collapse: collapse; background: #fff; }
++table.list { width: 100%; border-collapse: collapse; background: var(--surface); }
+ table.list th, table.list td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+-table.list th { background: #f3f4f6; font-weight: 600; }
++table.list th { background: var(--surface-muted); font-weight: 600; }
+ .num { text-align: right; font-variant-numeric: tabular-nums; }
+ .muted { color: var(--muted); }
+ .error { color: var(--danger); }
+ .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+-.card { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
++.card { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; margin-bottom: 16px; }
+ .form { display: grid; gap: 10px; max-width: 560px; }
+ .form label { display: grid; gap: 4px; }
+ .form .field-error { color: var(--danger); font-size: 12px; }
+-button.primary { background: var(--accent); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; }
+-button.danger { background: var(--danger); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; }
++button.primary { background: var(--accent-bg); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; }
++button.danger { background: var(--danger-bg); color: #fff; border: 0; border-radius: 4px; padding: 6px 14px; }
+ button:disabled { opacity: .5; }

@@ -1,0 +1,19 @@
+id: 004-admin-nav-dark-mode
+numericId: 4
+title: メニュー導線の修正とダークモードの追加
+summary: 管理画面のメニュー導線の修正とダークモードの追加を目的として AI エージェントが生成した PR
+  の一部。全画面に効く変更が既存の画面や利用者に与える影響の観点でレビューしてください。
+difficulty: intermediate
+difficultyLevel: 2
+language: Vue / CSS
+category: frontend
+tags:
+  - frontend
+  - vue
+  - nuxt
+  - layout
+  - css
+estimatedMinutes: 10
+prTitle: "feat(ui): show layouts and add dark mode"
+authorAgent: "Claude Code"
+guestTrial: false

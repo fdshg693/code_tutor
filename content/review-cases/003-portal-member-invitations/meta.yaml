@@ -1,0 +1,17 @@
+id: 003-portal-member-invitations
+numericId: 3
+title: 取引先ポータルのメンバー招待と管理
+summary: 取引先ポータルのアカウントを1社につき複数持てるようにし、取引先のメンバーが同じ会社の人をメールで招待できるようにすることを目的として AI
+  エージェントが生成した PR の一部。セキュリティと運用の観点でレビューしてください。
+difficulty: advanced
+difficultyLevel: 3
+language: TypeScript
+category: security
+tags:
+  - security
+  - authorization
+  - invitation
+  - email
+estimatedMinutes: 15
+prTitle: "feat(portal): let customers invite colleagues as portal members"
+authorAgent: "Claude Code"
