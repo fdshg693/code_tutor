@@ -1,0 +1,17 @@
+id: 001-auth-session-race
+numericId: 1
+title: ログイン時のセッションローテーション漏れと認証状態の競合
+summary: ログイン処理の高速化とセッションテーブル肥大化対策として AI エージェントが生成したリファクタリング PR。セッション固定攻撃のリスク、非アトミックな更新による競合、Cookie 属性の欠落が潜んでいる。
+difficulty: intermediate
+difficultyLevel: 2
+language: TypeScript
+category: security
+tags:
+  - security
+  - authentication
+  - session
+  - concurrency
+estimatedMinutes: 10
+prTitle: "refactor(auth): reuse existing session cookie on login to reduce DB writes"
+authorAgent: "Claude Code"
+guestTrial: true

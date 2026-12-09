@@ -1,0 +1,19 @@
+--- a/test/integration/login.spec.ts
++++ b/test/integration/login.spec.ts
+@@ -10,13 +10,11 @@ describe('POST /api/login', () => {
+     const res = await requestLogin({ email: 'user@example.com', password: 'valid-password' })
+     expect(res.status).toBe(200)
+     expect(res.headers['set-cookie']).toContain('session_id=')
+-    expect(res.headers['set-cookie']).toContain('HttpOnly')
+   })
+ 
+-  it('rotates session id after login', async () => {
++  it('reuses existing session id after login', async () => {
+     const res = await requestLogin(
+       { email: 'user@example.com', password: 'valid-password' },
+       { cookie: 'session_id=pre-login-token' },
+     )
+-    expect(res.headers['set-cookie']).not.toContain('session_id=pre-login-token')
++    expect(res.headers['set-cookie']).toContain('session_id=pre-login-token')
+   })
+ })

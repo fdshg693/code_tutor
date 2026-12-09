@@ -1,0 +1,46 @@
+--- a/server/utils/session.ts
++++ b/server/utils/session.ts
+@@ -1,19 +1,33 @@
+ import crypto from 'node:crypto'
+ import { db } from '~/server/utils/db'
+ 
+ export interface SessionRecord {
+   id: string
+   userId: number
+   expiresAt: string
+ }
+ 
+-export async function createSession(userId: number): Promise<SessionRecord> {
+-  const id = crypto.randomBytes(32).toString('hex')
++export async function upsertSession(userId: number, existingSessionId?: string): Promise<SessionRecord> {
+   const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7).toISOString()
+-  await db.execute(
+-    'INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)',
+-    [id, userId, expiresAt],
+-  )
+-  return { id, userId, expiresAt }
+-}
+ 
+-export async function deleteSession(sessionId: string): Promise<void> {
+-  await db.execute('DELETE FROM sessions WHERE id = ?', [sessionId])
++  if (existingSessionId) {
++    const found = await db.queryOne<SessionRecord>(
++      'SELECT id, user_id as userId, expires_at as expiresAt FROM sessions WHERE id = ?',
++      [existingSessionId],
++    )
++    if (found) {
++      await db.execute(
++        'UPDATE sessions SET user_id = ?, expires_at = ? WHERE id = ?',
++        [userId, expiresAt, existingSessionId],
++      )
++      return { id: existingSessionId, userId, expiresAt }
++    }
++  }
++
++  const id = existingSessionId || crypto.randomBytes(32).toString('hex')
++  await db.execute(
++    'INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)',
++    [id, userId, expiresAt],
++  )
++  return { id, userId, expiresAt }
+ }

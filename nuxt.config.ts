@@ -160,12 +160,18 @@ export default defineNuxtConfig({
     compatibilityVersion: 4,
   },
   compatibilityDate: '2025-07-01',
-  // Ensure proper static file serving for sandbox
+  // Ensure proper static file serving for sandbox and server-only review case assets
   nitro: {
     publicAssets: [
       {
         baseURL: '/',
         dir: 'public',
+      },
+    ],
+    serverAssets: [
+      {
+        baseName: 'review-cases',
+        dir: '../content/review-cases',
       },
     ],
   },

@@ -1,0 +1,43 @@
+--- a/server/api/login.post.ts
++++ b/server/api/login.post.ts
+@@ -1,24 +1,28 @@
+-import { defineEventHandler, readBody, setCookie, createError } from 'h3'
++import { defineEventHandler, getCookie, readBody, setCookie, createError } from 'h3'
+ import bcrypt from 'bcrypt'
+ import { findUserByEmail } from '~/server/utils/db/users'
+-import { createSession, deleteSession } from '~/server/utils/session'
++import { upsertSession } from '~/server/utils/session'
+ 
+ export default defineEventHandler(async (event) => {
+   const { email, password } = await readBody<{ email: string, password: string }>(event)
+ 
+   const user = await findUserByEmail(email)
+-  if (!user || !(await bcrypt.compare(password, user.passwordHash))) {
++  if (!user) {
++    throw createError({ statusCode: 401, statusMessage: 'このメールアドレスは登録されていません' })
++  }
++
++  const isPasswordValid = await bcrypt.compare(password, user.passwordHash)
++  if (!isPasswordValid) {
+     throw createError({ statusCode: 401, statusMessage: 'メールアドレスまたはパスワードが正しくありません' })
+   }
+ 
+-  const previousSessionId = event.context.sessionId
+-  if (previousSessionId) {
+-    await deleteSession(previousSessionId)
+-  }
+-
+-  const session = await createSession(user.id)
++  const existingSessionId = getCookie(event, 'session_id')
++  const session = await upsertSession(user.id, existingSessionId)
+ 
+   setCookie(event, 'session_id', session.id, {
+-    httpOnly: true,
+-    sameSite: 'lax',
+-    secure: process.env.NODE_ENV === 'production',
++    path: '/',
+     maxAge: 60 * 60 * 24 * 7,
+   })
+ 
+   return { ok: true, userId: user.id }
+ })

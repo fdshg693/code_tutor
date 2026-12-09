@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 1: マルチファイル／Git 差分ケース規約の確定と静的ローダー実装

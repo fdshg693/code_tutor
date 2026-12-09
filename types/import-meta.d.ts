@@ -1,4 +1,4 @@
-// Global type augmentation for Vite's import.meta.glob used in server endpoints
+// Global type augmentation for Vite's import.meta.glob
 interface ImportMeta {
-  glob(pattern: string, options?: { eager?: boolean, import?: string }): Record<string, any>
+  glob(pattern: string | string[], options?: { eager?: boolean, import?: string, query?: string | Record<string, string | number | boolean> }): Record<string, unknown>
 }
