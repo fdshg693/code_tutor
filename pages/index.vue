@@ -16,32 +16,41 @@
           </p>
 
           <div class="flex flex-wrap items-center gap-3">
-            <NuxtLink
-              to="/reviews"
-              data-testid="home-cta-reviews"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
-            >
-              演習ケースを見る →
-            </NuxtLink>
-            <NuxtLink
-              v-if="isLoggedIn"
-              to="/profile"
-              class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
-            >
-              マイプロフィールを見る
-            </NuxtLink>
-            <template v-else>
+            <template v-if="isLoggedIn">
               <NuxtLink
-                to="/register"
-                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
+                to="/reviews"
+                data-testid="home-cta-reviews"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
               >
-                新規登録して始める
+                演習ケースを見る →
               </NuxtLink>
               <NuxtLink
-                to="/login"
+                to="/profile"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
+              >
+                マイプロフィールを見る
+              </NuxtLink>
+            </template>
+            <template v-else>
+              <NuxtLink
+                :to="guestTrialCtaLink"
+                data-testid="home-cta-guest-trial"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
+              >
+                ログイン不要で無料ケースを体験する →
+              </NuxtLink>
+              <NuxtLink
+                to="/reviews"
+                data-testid="home-cta-reviews"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
+              >
+                演習ケース一覧を見る
+              </NuxtLink>
+              <NuxtLink
+                to="/register"
                 class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-sm transition-colors"
               >
-                ログイン
+                無料登録
               </NuxtLink>
             </template>
           </div>
@@ -139,6 +148,12 @@
               <span class="px-2 py-0.5 rounded font-mono bg-slate-200/70 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
                 {{ reviewCase.meta.language }}
               </span>
+              <span
+                v-if="!isLoggedIn && reviewCase.meta.guestTrial"
+                class="px-2 py-0.5 rounded font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+              >
+                ログイン不要で体験可
+              </span>
             </div>
             <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug">
               {{ reviewCase.meta.title }}
@@ -204,7 +219,12 @@ import { useReviewCases } from '~/composables/useReviewCases'
 const { isLoggedIn, username } = useAuth()
 const { cases } = useReviewCases()
 const totalCaseCount = computed(() => cases.length)
-const featuredCases = computed(() => cases.slice(0, 3))
+const firstGuestTrialCase = computed(() => cases.find(c => c.meta.guestTrial) ?? null)
+const guestTrialCtaLink = computed(() => (firstGuestTrialCase.value ? `/reviews/${firstGuestTrialCase.value.meta.id}` : '/reviews'))
+const featuredCases = computed(() => {
+  const ordered = [...cases].sort((a, b) => Number(b.meta.guestTrial) - Number(a.meta.guestTrial))
+  return ordered.slice(0, 3)
+})
 const config = useRuntimeConfig()
 const appUrl = (config.public.appUrl || 'http://localhost:3000').replace(/\/+$/, '')
 

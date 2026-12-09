@@ -67,12 +67,16 @@ describe('pages/index.vue', () => {
     expect(wrapper.text()).not.toContain('AI 問題生成')
   })
 
-  it('displays unauthenticated state and auth links when logged out', async () => {
+  it('displays unauthenticated state and guest trial CTA when logged out', async () => {
     mockIsLoggedIn.value = false
     const wrapper = mountPage()
     await flushPromises()
 
     expect(wrapper.find('[data-testid="home-auth-badge"]').text()).toBe('未ログイン')
+    const guestCta = wrapper.find('[data-testid="home-cta-guest-trial"]')
+    expect(guestCta.exists()).toBe(true)
+    expect(guestCta.attributes('href')).toMatch(/^\/reviews\//)
+    expect(guestCta.text()).toContain('ログイン不要で無料ケースを体験する')
     expect(wrapper.find('a[href="/register"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/login"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/profile"]').exists()).toBe(false)

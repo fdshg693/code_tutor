@@ -4,16 +4,18 @@ import { database } from '~/server/utils/db/database-factory'
 import { authService } from '~/server/utils/services/auth.service'
 import { verificationService } from '~/server/utils/services/verification.service'
 import { mailService } from '~/server/utils/services/mail.service'
+import { sanitizeRedirectPath } from '~/utils/redirect'
 
 interface RegisterRequest {
   email: string
   password: string
   username?: string
+  redirect?: string
 }
 
 export default defineEventHandler(async (event) => {
   try {
-    const { email, password, username } = await readBody<RegisterRequest>(event)
+    const { email, password, username, redirect } = await readBody<RegisterRequest>(event)
 
     // Validate input
     if (!email || !password) {
@@ -89,7 +91,9 @@ export default defineEventHandler(async (event) => {
       baseUrl = `${protocol}://${host}`
     }
 
-    const verificationUrl = `${baseUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(rawToken)}`
+    const safeRedirect = sanitizeRedirectPath(redirect)
+    const redirectQuery = safeRedirect ? `&redirect=${encodeURIComponent(safeRedirect)}` : ''
+    const verificationUrl = `${baseUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(rawToken)}${redirectQuery}`
 
     // Send verification email
     const mailResult = await mailService.sendVerificationEmail({

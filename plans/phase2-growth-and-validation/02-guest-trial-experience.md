@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 2: 未ログイン（ゲスト）体験導線の実装
@@ -43,19 +43,28 @@ X / Zenn などの外部リンクから流入した未ログインユーザー�
 
 ### 新規
 
-- `components/review/GuestTrialBanner.vue` — 未ログイン体験中であることを示す軽量バナーと「無料登録して AI 採点・弱点記録を使う」CTA
-- `test/e2e/guest-trial-and-seo.spec.ts` — 未ログインで体験ケースを閲覧できること、3ケース目以降や AI 採点時に登録導線（`redirect` 付き）へ案内されること、主要ページの SEO メタが出力されることの E2E テスト
+- `utils/redirect.ts` — フロント・サーバー共用の同一オリジン相対 `redirect` パス検証（`sanitizeRedirectPath` / `buildAuthLinkWithRedirect`）
+- `utils/review-cases/draft-storage.ts` — ケース ID 単位・TTL（24時間）付きの `localStorage` レビュー下書き保存・復元・一括削除ユーティリティ
+- `components/review/GuestTrialBanner.vue` — 未ログイン体験中であることを示す軽量バナーと「無料登録して AI 採点を使う」CTA（`redirect` 付き）
+- `test/unit/utils/redirect.test.ts` — オープンリダイレクト防止バリデーションのユニットテスト
+- `test/unit/review-cases/draft-storage.test.ts` — レビュー下書き `localStorage` 保存・TTL 期限切れ・一括削除のユニットテスト
+- `test/unit/server/auth-redirect.test.ts` — 登録・確認メール再送信 API の `redirect` クエリ引き継ぎ・不正値拒否テスト
+- `test/e2e/guest-trial-and-seo.spec.ts` — 未ログインで体験ケースを閲覧・下書き入力できること、ログイン復帰後に下書き復元されること、体験対象外ケースで登録ゲートが表示されること、不正 `redirect` が無視されること、主要ページの SEO メタが出力されることの E2E テスト
 
 ### 変更
 
-- `pages/index.vue` — 未ログイン時のファーストビュー主 CTA を「ログイン不要で無料ケースを体験する」へ刷新（Phase 1 準備中アナウンスの置き換え含む）
-- `components/ui/AppHeader.vue` — 未ログインでもアクセスできる「演習ケース一覧」ナビリンクを配置
-- `middleware/auth.global.ts` — 公開体験ルートで不要なログイン強制が起きないことを担保し、`plugins/auth.client.ts` との重複を踏まえて `checkAuth()` のクライアント側呼び出し負荷を整理
-- `pages/login.vue` / `pages/register.vue` / `pages/verify-email.vue` — 安全な同一オリジン `redirect` クエリ（オープンリダイレクト防止バリデーション付き）をログイン↔登録の相互 `<NuxtLink>` および認証完了後遷移へ引き継ぎ、`login.vue` / `register.vue` の旧 SQL 学習文言をコードレビュー演習向けに更新
-- `composables/useAuth.ts` / `server/api/register.post.ts` / `server/api/auth/resend-verification.post.ts` / `server/utils/services/mail.service.ts` — 登録・再送信時に安全な相対 `redirect` パスをサーバー側で検証のうえ認証メール URL（`/verify-email?token=...&redirect=...`）へ引き継ぐ
-- Phase 1 で作成されるレビュー演習ケース定義・一覧ページ・詳細ページ — 先頭 1〜2ケースにゲスト体験フラグ（例: `guestTrial: true`）を付与し、3ケース目以降は差分閲覧前に登録案内を表示、体験ケースでのレビュー記述下書きは `localStorage`（ケース ID 単位・TTL 付き）に一時退避して登録・メール認証復帰後に復元可能にする
-- `test/unit/pages/index.test.ts` / `test/unit/components/AppHeader.test.ts` / `test/e2e/navigation.spec.ts` — `home-phase1-notice` 置き換えおよびナビリンク追加に合わせた既存テスト更新
+- `pages/index.vue` — 未ログイン時のファーストビュー主 CTA を「ログイン不要で無料ケースを体験する →」へ刷新し、体験ケースを優先表示
+- `middleware/auth.global.ts` — 公開体験ルートで不要なログイン強制が起きないことを担保し、`plugins/auth.client.ts` との重複を踏まえて `hasCheckedAuth` でクライアント側 `checkAuth()` 呼び出し負荷を整理（保護ルート未ログイン時は `redirect` 付きで `/login` へ遷移）
+- `pages/login.vue` / `pages/register.vue` / `pages/verify-email.vue` — 安全な同一オリジン `redirect` クエリをログイン↔登録の相互 `<NuxtLink>` および認証完了後遷移へ引き継ぎ、`login.vue` / `register.vue` の旧 SQL 学習文言をコードレビュー演習向けに更新
+- `composables/useAuth.ts` / `server/api/register.post.ts` / `server/api/auth/resend-verification.post.ts` — 登録・再送信時に安全な相対 `redirect` パスをサーバー側で検証のうえ認証メール URL（`/verify-email?token=...&redirect=...`）へ引き継ぎ、ログアウト時にレビュー下書きを全削除
+- `pages/reviews/index.vue` / `pages/reviews/[id].vue` — Phase 1 で設定済みの `meta.yaml` `guestTrial: true`（2ケース: `001-auth-session-race`, `005-invoice-due-date-timezone-edgecase`）を活用し、一覧に体験可/要登録バッジを表示、詳細で体験対象外ケースは登録ゲートを表示、体験ケースでのレビュー記述下書きは `localStorage`（TTL 24時間）で保存・復元・採点成功時削除を実装
+- `test/unit/pages/index.test.ts` — ゲスト体験優先 CTA の検証アサートを追加
 - `.agents/rules/pages-routing.md` — 公開体験ルートと保護ルートの境界、`redirect` クエリのオープンリダイレクト防止ルールを追記
+
+## 計画との差分
+
+- `content/review-cases/*/meta.yaml` の `guestTrial: true`（2ケース）、`components/ui/AppHeader.vue` の `/reviews` リンク、`pages/index.vue` の Phase 1 準備中アナウンス置き換えは Phase 1 実装時に反映済みだったため、Step 2 ではそれらを前提にゲスト体験ゲート・バナー・下書き復元・`redirect` 復帰導線を統合した。
+- フロント・サーバー双方で同一のオープンリダイレクト検証および下書き管理を再利用するため、`utils/redirect.ts` と `utils/review-cases/draft-storage.ts` を切り出して単体テストを追加した。
 
 ## 決定事項・注意点／落とし穴
 

@@ -43,14 +43,15 @@
         </p>
 
         <div class="p-4 bg-slate-50 border border-slate-200/80 rounded-xl mb-6 text-xs text-slate-500">
-          <span class="font-semibold text-indigo-600">{{ countdown }}秒後</span> にホーム画面へ自動移動します...
+          <span class="font-semibold text-indigo-600">{{ countdown }}秒後</span> に{{ safeRedirect ? '元の画面' : 'ホーム画面' }}へ自動移動します...
         </div>
 
         <NuxtLink
-          to="/"
+          :to="redirectTarget"
+          data-testid="verify-email-redirect-link"
           class="inline-block w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl shadow-sm shadow-indigo-200 transition-colors"
         >
-          今すぐ学習を始める
+          {{ safeRedirect ? '元の画面へ戻る' : '今すぐ演習を始める' }}
         </NuxtLink>
       </div>
 
@@ -130,14 +131,14 @@
 
         <div class="flex items-center justify-center gap-4 text-xs">
           <NuxtLink
-            to="/login"
+            :to="loginLink"
             class="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
           >
             ログイン画面へ
           </NuxtLink>
           <span class="text-slate-300">|</span>
           <NuxtLink
-            to="/register"
+            :to="registerLink"
             class="font-semibold text-slate-600 hover:text-slate-800 hover:underline"
           >
             新規登録へ
@@ -149,13 +150,19 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '~/composables/useAuth'
+import { buildAuthLinkWithRedirect, sanitizeRedirectPath } from '~/utils/redirect'
 
 const route = useRoute()
 const router = useRouter()
 const { verifyEmail, resendVerification } = useAuth()
+
+const safeRedirect = computed(() => sanitizeRedirectPath(route.query.redirect))
+const redirectTarget = computed(() => safeRedirect.value || '/')
+const loginLink = computed(() => buildAuthLinkWithRedirect('/login', safeRedirect.value))
+const registerLink = computed(() => buildAuthLinkWithRedirect('/register', safeRedirect.value))
 
 const status = ref<'loading' | 'success' | 'error'>('loading')
 const errorMessage = ref('検証リンクが無効か、有効期限が切れています。')
@@ -175,7 +182,7 @@ const startCountdown = () => {
     countdown.value--
     if (countdown.value <= 0) {
       if (timer) clearInterval(timer)
-      router.push('/')
+      router.push(redirectTarget.value)
     }
   }, 1000)
 }
@@ -198,7 +205,7 @@ const onResend = async () => {
   resendErrorMessage.value = null
 
   try {
-    const result = await resendVerification(resendEmail.value)
+    const result = await resendVerification(resendEmail.value, safeRedirect.value ?? undefined)
     if (result.success) {
       resendSuccessMessage.value = result.message || '確認メールを再送信しました。'
       startCooldown(60)

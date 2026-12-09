@@ -25,6 +25,11 @@ Nuxt 4 のファイルベースルーティングおよびページコンポー�
 - **SEO / OGP・インデックス制御規約**:
   - 公開ページ（`/`, `/reviews`, `/reviews/[id]`）を作成する際は `useSeoMeta` / `useHead` を用いてページ固有の `title`・`description`・OGP（`ogTitle`, `ogDescription`, `ogUrl`, `ogImage`）・`canonical` URL を設定する。絶対 URL は `runtimeConfig.public.appUrl`（正本: `APP_URL`）から組み立てる。存在しない `/reviews/[id]` には SSR で HTTP 404 と `robots: 'noindex, nofollow'` を返し Soft 404 を防止する。
   - 認証専用・管理・課金停止ルート（`/admin`, `/admin/**`, `/profile`, `/profile/**`, `/login`, `/register`, `/verify-email`, `/subscription`）は、`server/routes/robots.txt.ts` の `Disallow` に加えて `nuxt.config.ts` の `routeRules` で `X-Robots-Tag: noindex, nofollow` を付与する。
+- **公開体験ルートと保護ルートの境界 & `redirect` 検証規約**:
+  - 公開ルート（`/`, `/reviews`, `/reviews/[id]`）では `middleware/auth.global.ts` による強制ログインリダイレクトを行わない。初回セッション確認は `plugins/auth.client.ts`（および未確認時の初回ミドルウェア）に集約し、公開ルート遷移ごとの `/api/me` 重複呼び出しを避ける。
+  - 未ログインユーザーへの演習ケース開放は `meta.yaml` の `guestTrial: true` ケース（PR 差分閲覧・レビュー記述体験・`localStorage` TTL 付き下書き退避）までに限定し、AI 構造化採点 API（`POST /api/review/evaluate`）および `guestTrial: false` ケースの差分・進捗保存は認証済みユーザー限定とする。
+  - `/login`・`/register`・`/verify-email` および認証メール生成 API（`server/api/register.post.ts`, `server/api/auth/resend-verification.post.ts`）で扱う `redirect` パラメータは、フロント側・サーバー側双方で必ず `utils/redirect.ts` の `sanitizeRedirectPath()` による検証を通し、「先頭 `/` かつ `//`・バックスラッシュ・制御文字を含まない同一オリジン相対パスのみ許可」を徹底してオープンリダイレクトを防止する。
+  - ログイン↔登録の相互リンク（`pages/login.vue` ↔ `pages/register.vue`）およびメール認証リンクでも検証済み `redirect` クエリを維持する。
 - **注意点（`.md` ファイルの禁止）**:
   - `pages/` ディレクトリ直下に `README.md` やその他の `.md` ファイルを配置してはならない（ビルド時に予期せぬルーティングやプラグイン競合を引き起こす恐れがあるため）。
   - ページ関連の仕様・ドキュメントは `DOCS/routing/pages-routing-guide.md` に記載する。

@@ -25,6 +25,13 @@
           >
             クリア済 {{ clearedCaseCount }} / {{ cases.length }}
           </span>
+          <span
+            v-else-if="guestTrialCaseCount > 0"
+            data-testid="review-list-guest-count"
+            class="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 font-semibold text-emerald-700 dark:text-emerald-300"
+          >
+            ログイン不要で {{ guestTrialCaseCount }} ケース体験可
+          </span>
         </div>
       </div>
 
@@ -134,29 +141,47 @@
               </span>
             </div>
 
-            <!-- 学習状態バッジ -->
+            <!-- 学習状態 / ゲスト体験バッジ -->
             <div class="flex items-center gap-1.5">
-              <span
-                v-if="isQuestionAnsweredCorrectly(reviewCase.meta.numericId)"
-                data-testid="case-badge-cleared"
-                class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
-              >
-                ✓ クリア済
-              </span>
-              <span
-                v-else-if="isUnresolvedMistake(reviewCase.meta.numericId)"
-                data-testid="case-badge-mistake"
-                class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300"
-              >
-                ⚠️ 要復習
-              </span>
-              <span
-                v-if="isBookmarked(reviewCase.meta.numericId)"
-                data-testid="case-badge-bookmarked"
-                class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
-              >
-                ⭐
-              </span>
+              <template v-if="isLoggedIn">
+                <span
+                  v-if="isQuestionAnsweredCorrectly(reviewCase.meta.numericId)"
+                  data-testid="case-badge-cleared"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                >
+                  ✓ クリア済
+                </span>
+                <span
+                  v-else-if="isUnresolvedMistake(reviewCase.meta.numericId)"
+                  data-testid="case-badge-mistake"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300"
+                >
+                  ⚠️ 要復習
+                </span>
+                <span
+                  v-if="isBookmarked(reviewCase.meta.numericId)"
+                  data-testid="case-badge-bookmarked"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300"
+                >
+                  ⭐
+                </span>
+              </template>
+              <template v-else>
+                <span
+                  v-if="reviewCase.meta.guestTrial"
+                  data-testid="case-badge-guest-trial"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300"
+                >
+                  ログイン不要で体験可
+                </span>
+                <span
+                  v-else
+                  data-testid="case-badge-auth-required"
+                  class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                >
+                  🔒 無料登録で閲覧可
+                </span>
+              </template>
             </div>
           </div>
 
@@ -245,6 +270,10 @@ const filteredCases = computed(() => {
 
 const clearedCaseCount = computed(() => {
   return cases.filter(c => isQuestionAnsweredCorrectly(c.meta.numericId)).length
+})
+
+const guestTrialCaseCount = computed(() => {
+  return cases.filter(c => c.meta.guestTrial).length
 })
 
 const resetFilters = () => {

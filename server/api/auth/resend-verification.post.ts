@@ -3,9 +3,11 @@ import { defineEventHandler, readBody, getRequestHost, getRequestProtocol } from
 import { database } from '~/server/utils/db/database-factory'
 import { verificationService } from '~/server/utils/services/verification.service'
 import { mailService } from '~/server/utils/services/mail.service'
+import { sanitizeRedirectPath } from '~/utils/redirect'
 
 interface ResendRequest {
   email: string
+  redirect?: string
 }
 
 // 直近の送信タイムスタンプをメモリ上で管理（レートリミット用: 60秒）
@@ -69,7 +71,9 @@ export default defineEventHandler(async (event) => {
       baseUrl = `${protocol}://${host}`
     }
 
-    const verificationUrl = `${baseUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(rawToken)}`
+    const safeRedirect = sanitizeRedirectPath(body?.redirect)
+    const redirectQuery = safeRedirect ? `&redirect=${encodeURIComponent(safeRedirect)}` : ''
+    const verificationUrl = `${baseUrl.replace(/\/$/, '')}/verify-email?token=${encodeURIComponent(rawToken)}${redirectQuery}`
 
     await mailService.sendVerificationEmail({
       to: user.email,

@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { useUserProgress } from '~/composables/useUserProgress'
 import { useUserBookmarks } from '~/composables/useUserBookmarks'
 import { useUserMistakes } from '~/composables/useUserMistakes'
+import { clearAllReviewDrafts } from '~/utils/review-cases/draft-storage'
 
 export interface UserProfile {
   id?: number
@@ -25,11 +26,13 @@ export interface AuthActionResult {
 const globalAuthState = {
   isLoggedIn: ref(false),
   userProfile: ref<UserProfile | null>(null),
+  hasCheckedAuth: ref(false),
 }
 
 export const useAuth = () => {
   const isLoggedIn = globalAuthState.isLoggedIn
   const userProfile = globalAuthState.userProfile
+  const hasCheckedAuth = globalAuthState.hasCheckedAuth
   const username = computed(() => userProfile.value?.username || null)
 
   // セッション状態をサーバーから取得
@@ -79,6 +82,9 @@ export const useAuth = () => {
       userProfile.value = null
       isLoggedIn.value = false
       return false
+    }
+    finally {
+      hasCheckedAuth.value = true
     }
   }
 
@@ -151,7 +157,8 @@ export const useAuth = () => {
       userProfile.value = null
       isLoggedIn.value = false
 
-      // Clear user progress, bookmarks, and mistakes singleton states
+      // Clear user progress, bookmarks, mistakes singleton states, and review drafts
+      clearAllReviewDrafts()
       try {
         const { resetProgressState } = useUserProgress()
         const { resetBookmarksState } = useUserBookmarks()
@@ -167,7 +174,12 @@ export const useAuth = () => {
   }
 
   // 新規登録処理
-  const register = async (email: string, password: string, username?: string): Promise<AuthActionResult> => {
+  const register = async (
+    email: string,
+    password: string,
+    username?: string,
+    redirect?: string,
+  ): Promise<AuthActionResult> => {
     try {
       const response = await fetch('/api/register', {
         method: 'POST',
@@ -176,7 +188,7 @@ export const useAuth = () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: JSON.stringify({ email, password, username }),
+        body: JSON.stringify({ email, password, username, redirect }),
       })
 
       const data = await response.json()
@@ -254,7 +266,7 @@ export const useAuth = () => {
   }
 
   // 確認メール再送信処理
-  const resendVerification = async (email: string): Promise<AuthActionResult> => {
+  const resendVerification = async (email: string, redirect?: string): Promise<AuthActionResult> => {
     try {
       const response = await fetch('/api/auth/resend-verification', {
         method: 'POST',
@@ -263,7 +275,7 @@ export const useAuth = () => {
           'Content-Type': 'application/json',
           'Accept': 'application/json',
         },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, redirect }),
       })
 
       const data = await response.json()
@@ -294,6 +306,7 @@ export const useAuth = () => {
   return {
     isLoggedIn,
     userProfile,
+    hasCheckedAuth,
     username,
     checkAuth,
     login,

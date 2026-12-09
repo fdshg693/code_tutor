@@ -115,6 +115,7 @@
 
         <!-- PR 概要・前提仕様・コミット履歴 (折りたたみ / テキスト補間で安全表示) -->
         <details
+          v-if="canViewCaseContent"
           open
           data-testid="review-commits-details"
           class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40"
@@ -128,195 +129,270 @@
         </details>
       </section>
 
-      <!-- モバイル向けファイル切替バー (< lg) -->
-      <section class="lg:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2">
-        <div class="flex items-center justify-between gap-2">
-          <label
-            for="mobile-diff-file-select"
-            class="text-xs font-bold text-slate-700 dark:text-slate-200"
-          >
-            変更ファイル切替（{{ reviewCase.diffs.length }}件）
-          </label>
-          <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-            確認済 {{ reviewedFileIds.length }}/{{ reviewCase.diffs.length }}
-          </span>
-        </div>
-        <select
-          id="mobile-diff-file-select"
-          v-model="selectedFileId"
-          data-testid="mobile-diff-file-select"
-          class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"
-        >
-          <option
-            v-for="file in reviewCase.diffs"
-            :key="file.id"
-            :value="file.id"
-          >
-            {{ reviewedFileIds.includes(file.id) ? '✓ ' : '' }}{{ file.newPath || file.oldPath || file.fileName }} (+{{ file.additions }} / -{{ file.deletions }})
-          </option>
-        </select>
-      </section>
-
-      <!-- 2ペイン差分チェック UI -->
-      <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div class="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
-          <DiffFileList
-            :files="reviewCase.diffs"
-            :selected-file-id="selectedFileId"
-            :reviewed-file-ids="reviewedFileIds"
-            @select="handleSelectFile"
-            @toggle-reviewed="handleToggleFileReviewed"
-          />
-        </div>
-
-        <div class="lg:col-span-8 min-w-0">
-          <DiffViewer
-            :file="selectedFile"
-            :is-reviewed="selectedFile ? reviewedFileIds.includes(selectedFile.id) : false"
-            @toggle-reviewed="handleToggleFileReviewed"
-          />
-        </div>
-      </section>
-
-      <!-- レビュー指摘記述フォーム -->
-      <section
-        ref="reviewFormRef"
-        data-testid="review-comment-section"
-        class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-5 sm:p-6 space-y-4"
-      >
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-              レビュー指摘を記述する
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              どのファイル・処理にどのような問題やリスクがあり、どう修正すべきかを具体的に書いてください。
-            </p>
-          </div>
-
-          <div
-            v-if="isLoggedIn && hasLoadedQuota"
-            data-testid="review-form-quota"
-            class="text-xs px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0"
-          >
-            残りAI採点枠: <span class="font-bold text-slate-900 dark:text-slate-100">{{ aiUsageRemaining }}</span> / {{ aiUsageLimit }} 回
-          </div>
-        </div>
-
-        <form
-          class="space-y-3"
-          @submit.prevent="handleSubmitReview"
-        >
-          <div>
-            <label
-              for="review-comment-textarea"
-              class="sr-only"
-            >
-              レビューコメント
-            </label>
-            <textarea
-              id="review-comment-textarea"
-              ref="textareaRef"
-              v-model="reviewComment"
-              data-testid="review-comment-textarea"
-              rows="7"
-              :maxlength="MAX_COMMENT_LENGTH"
-              :disabled="isEvaluating"
-              placeholder="例：&#10;1. server/api/login.post.ts: 既存の session_id Cookie をログイン時にそのまま再利用しており、セッション固定攻撃のリスクがあります。ログイン成功時に必ず新しいセッション ID を発行してください。&#10;2. ..."
-              class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 disabled:opacity-60"
-            />
-            <div class="mt-1.5 flex items-center justify-between text-xs">
-              <span
-                v-if="isOverLimit"
-                class="text-rose-600 dark:text-rose-400 font-semibold"
-              >
-                最大 {{ MAX_COMMENT_LENGTH.toLocaleString() }} 文字以内で入力してください。
-              </span>
-              <span
-                v-else
-                class="text-slate-400 dark:text-slate-500"
-              >
-                箇条書きでファイル名やリスクを明記すると精度の高いフィードバックが得られます。
-              </span>
-              <span
-                data-testid="review-comment-counter"
-                class="font-mono font-semibold"
-                :class="isOverLimit ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'"
-              >
-                {{ reviewComment.length }} / {{ MAX_COMMENT_LENGTH }}
-              </span>
-            </div>
-          </div>
-
-          <!-- エラー表示 -->
-          <div
-            v-if="evaluationError"
-            data-testid="review-evaluation-error"
-            role="alert"
-            class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-xs sm:text-sm text-rose-700 dark:text-rose-300"
-          >
-            {{ evaluationError }}
-          </div>
-
-          <!-- 送信アクション（ログイン時 / 未ログイン時） -->
-          <div
-            v-if="isLoggedIn"
-            class="flex flex-wrap items-center justify-between gap-3 pt-1"
-          >
-            <p class="text-xs text-slate-500 dark:text-slate-400">
-              70点以上でクリア記録、70点未満は「要復習」へ自動登録されます。
-            </p>
-            <button
-              type="submit"
-              data-testid="review-submit-btn"
-              :disabled="!canSubmit"
-              class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed transition-colors cursor-pointer"
-            >
-              <span v-if="isEvaluating">AI が採点中...</span>
-              <span v-else>AI にレビュー採点を依頼する</span>
-            </button>
-          </div>
-
-          <div
-            v-else
-            data-testid="review-login-prompt"
-            class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-          >
-            <div class="space-y-0.5">
-              <p class="text-sm font-bold text-indigo-950 dark:text-indigo-100">
-                AI 構造化採点を受けるにはログインが必要です
-              </p>
-              <p class="text-xs text-indigo-800/80 dark:text-indigo-300">
-                アカウント登録（無料）で、スコア・見落とし指摘の解説・弱点復習リストの保存を利用できます。
-              </p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <NuxtLink
-                to="/login"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
-              >
-                ログイン
-              </NuxtLink>
-              <NuxtLink
-                to="/register"
-                class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
-              >
-                新規登録
-              </NuxtLink>
-            </div>
-          </div>
-        </form>
-      </section>
-
-      <!-- AI 構造化採点結果 -->
-      <ReviewResultPanel
-        v-if="evaluation"
-        :evaluation="evaluation"
-        :used-mock="usedMock"
-        :remaining-quota="hasLoadedQuota ? aiUsageRemaining : null"
-        :quota-limit="hasLoadedQuota ? aiUsageLimit : null"
-        @retry="handleRetry"
+      <!-- 未ログイン体験バナー（体験開放ケースのみ） -->
+      <GuestTrialBanner
+        v-if="!isLoggedIn && isGuestTrialCase"
+        :redirect-path="currentCasePath"
       />
+
+      <!-- 未ログイン制限ゲート（体験対象外ケース） -->
+      <section
+        v-if="!canViewCaseContent"
+        data-testid="review-guest-gate"
+        class="bg-white dark:bg-slate-900 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/60 shadow-xs p-6 sm:p-10 text-center space-y-5"
+      >
+        <div class="w-14 h-14 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl mx-auto border border-indigo-100 dark:border-indigo-900/60">
+          🔒
+        </div>
+        <div class="max-w-xl mx-auto space-y-2">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-slate-100">
+            このケースの差分閲覧・AI 採点は無料登録後にご利用いただけます
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            無料アカウントを作成すると、全演習ケースの PR 差分閲覧・AI 構造化採点・弱点復習リストの保存がすべて利用可能になります。登録・メール認証後はこのケースへ自動で戻ります。
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+          <NuxtLink
+            :to="registerRedirectLink"
+            data-testid="review-guest-gate-register"
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition-colors"
+          >
+            無料登録してこのケースを開く
+          </NuxtLink>
+          <NuxtLink
+            :to="loginRedirectLink"
+            data-testid="review-guest-gate-login"
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 dark:text-indigo-200 bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors"
+          >
+            ログインして続ける
+          </NuxtLink>
+        </div>
+
+        <div
+          v-if="firstGuestTrialCase"
+          class="pt-4 border-t border-slate-100 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400"
+        >
+          まずは登録なしで試したい方は
+          <NuxtLink
+            :to="`/reviews/${firstGuestTrialCase.meta.id}`"
+            data-testid="review-guest-gate-trial-link"
+            class="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline ml-1"
+          >
+            ログイン不要の無料体験ケース（{{ firstGuestTrialCase.meta.title }}）→
+          </NuxtLink>
+        </div>
+      </section>
+
+      <template v-else>
+        <!-- モバイル向けファイル切替バー (< lg) -->
+        <section class="lg:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label
+              for="mobile-diff-file-select"
+              class="text-xs font-bold text-slate-700 dark:text-slate-200"
+            >
+              変更ファイル切替（{{ reviewCase.diffs.length }}件）
+            </label>
+            <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              確認済 {{ reviewedFileIds.length }}/{{ reviewCase.diffs.length }}
+            </span>
+          </div>
+          <select
+            id="mobile-diff-file-select"
+            v-model="selectedFileId"
+            data-testid="mobile-diff-file-select"
+            class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+          >
+            <option
+              v-for="file in reviewCase.diffs"
+              :key="file.id"
+              :value="file.id"
+            >
+              {{ reviewedFileIds.includes(file.id) ? '✓ ' : '' }}{{ file.newPath || file.oldPath || file.fileName }} (+{{ file.additions }} / -{{ file.deletions }})
+            </option>
+          </select>
+        </section>
+
+        <!-- 2ペイン差分チェック UI -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div class="hidden lg:block lg:col-span-4 lg:sticky lg:top-20">
+            <DiffFileList
+              :files="reviewCase.diffs"
+              :selected-file-id="selectedFileId"
+              :reviewed-file-ids="reviewedFileIds"
+              @select="handleSelectFile"
+              @toggle-reviewed="handleToggleFileReviewed"
+            />
+          </div>
+
+          <div class="lg:col-span-8 min-w-0">
+            <DiffViewer
+              :file="selectedFile"
+              :is-reviewed="selectedFile ? reviewedFileIds.includes(selectedFile.id) : false"
+              @toggle-reviewed="handleToggleFileReviewed"
+            />
+          </div>
+        </section>
+
+        <!-- レビュー指摘記述フォーム -->
+        <section
+          ref="reviewFormRef"
+          data-testid="review-comment-section"
+          class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs p-5 sm:p-6 space-y-4"
+        >
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                レビュー指摘を記述する
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                どのファイル・処理にどのような問題やリスクがあり、どう修正すべきかを具体的に書いてください。
+              </p>
+            </div>
+
+            <div
+              v-if="isLoggedIn && hasLoadedQuota"
+              data-testid="review-form-quota"
+              class="text-xs px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0"
+            >
+              残りAI採点枠: <span class="font-bold text-slate-900 dark:text-slate-100">{{ aiUsageRemaining }}</span> / {{ aiUsageLimit }} 回
+            </div>
+          </div>
+
+          <form
+            class="space-y-3"
+            @submit.prevent="handleSubmitReview"
+          >
+            <div
+              v-if="isDraftRestored"
+              data-testid="review-draft-restored-notice"
+              class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 text-xs text-emerald-800 dark:text-emerald-300"
+            >
+              <span>💾 前回入力していたレビュー下書きを復元しました。</span>
+              <button
+                type="button"
+                class="font-semibold underline hover:no-underline cursor-pointer"
+                @click="handleClearDraft"
+              >
+                下書きをクリア
+              </button>
+            </div>
+
+            <div>
+              <label
+                for="review-comment-textarea"
+                class="sr-only"
+              >
+                レビューコメント
+              </label>
+              <textarea
+                id="review-comment-textarea"
+                ref="textareaRef"
+                v-model="reviewComment"
+                data-testid="review-comment-textarea"
+                rows="7"
+                :maxlength="MAX_COMMENT_LENGTH"
+                :disabled="isEvaluating"
+                placeholder="例：&#10;1. server/api/login.post.ts: 既存の session_id Cookie をログイン時にそのまま再利用しており、セッション固定攻撃のリスクがあります。ログイン成功時に必ず新しいセッション ID を発行してください。&#10;2. ..."
+                class="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/60 px-4 py-3 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 disabled:opacity-60"
+              />
+              <div class="mt-1.5 flex items-center justify-between text-xs">
+                <span
+                  v-if="isOverLimit"
+                  class="text-rose-600 dark:text-rose-400 font-semibold"
+                >
+                  最大 {{ MAX_COMMENT_LENGTH.toLocaleString() }} 文字以内で入力してください。
+                </span>
+                <span
+                  v-else
+                  class="text-slate-400 dark:text-slate-500"
+                >
+                  箇条書きでファイル名やリスクを明記すると精度の高いフィードバックが得られます。
+                </span>
+                <span
+                  data-testid="review-comment-counter"
+                  class="font-mono font-semibold"
+                  :class="isOverLimit ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'"
+                >
+                  {{ reviewComment.length }} / {{ MAX_COMMENT_LENGTH }}
+                </span>
+              </div>
+            </div>
+
+            <!-- エラー表示 -->
+            <div
+              v-if="evaluationError"
+              data-testid="review-evaluation-error"
+              role="alert"
+              class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-xs sm:text-sm text-rose-700 dark:text-rose-300"
+            >
+              {{ evaluationError }}
+            </div>
+
+            <!-- 送信アクション（ログイン時 / 未ログイン時） -->
+            <div
+              v-if="isLoggedIn"
+              class="flex flex-wrap items-center justify-between gap-3 pt-1"
+            >
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                70点以上でクリア記録、70点未満は「要復習」へ自動登録されます。
+              </p>
+              <button
+                type="submit"
+                data-testid="review-submit-btn"
+                :disabled="!canSubmit"
+                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <span v-if="isEvaluating">AI が採点中...</span>
+                <span v-else>AI にレビュー採点を依頼する</span>
+              </button>
+            </div>
+
+            <div
+              v-else
+              data-testid="review-login-prompt"
+              class="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200/80 dark:border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div class="space-y-0.5">
+                <p class="text-sm font-bold text-indigo-950 dark:text-indigo-100">
+                  AI 構造化採点を受けるにはログインが必要です
+                </p>
+                <p class="text-xs text-indigo-800/80 dark:text-indigo-300">
+                  アカウント登録（無料）で、スコア・見落とし指摘の解説・弱点復習リストの保存を利用できます。入力中のレビュー下書きは登録・ログイン後に自動で復元されます。
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <NuxtLink
+                  :to="loginRedirectLink"
+                  data-testid="review-login-prompt-login"
+                  class="px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
+                >
+                  ログイン
+                </NuxtLink>
+                <NuxtLink
+                  :to="registerRedirectLink"
+                  data-testid="review-login-prompt-register"
+                  class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+                >
+                  新規登録
+                </NuxtLink>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- AI 構造化採点結果 -->
+        <ReviewResultPanel
+          v-if="evaluation"
+          :evaluation="evaluation"
+          :used-mock="usedMock"
+          :remaining-quota="hasLoadedQuota ? aiUsageRemaining : null"
+          :quota-limit="hasLoadedQuota ? aiUsageLimit : null"
+          @retry="handleRetry"
+        />
+      </template>
     </template>
   </main>
 </template>
@@ -327,6 +403,7 @@ import { setResponseStatus } from 'h3'
 import type { ReviewCaseDifficulty } from '~/types/review-case'
 import DiffFileList from '~/components/review/DiffFileList.vue'
 import DiffViewer from '~/components/review/DiffViewer.vue'
+import GuestTrialBanner from '~/components/review/GuestTrialBanner.vue'
 import ReviewResultPanel from '~/components/review/ReviewResultPanel.vue'
 import { useAuth } from '~/composables/useAuth'
 import { useReviewCases } from '~/composables/useReviewCases'
@@ -335,12 +412,14 @@ import { useAiQuota } from '~/composables/useAiQuota'
 import { useUserProgress } from '~/composables/useUserProgress'
 import { useUserMistakes } from '~/composables/useUserMistakes'
 import { useUserBookmarks } from '~/composables/useUserBookmarks'
+import { buildAuthLinkWithRedirect } from '~/utils/redirect'
+import { clearReviewDraft, loadReviewDraft, saveReviewDraft } from '~/utils/review-cases/draft-storage'
 
 const MAX_COMMENT_LENGTH = 2000
 
 const route = useRoute()
 const { isLoggedIn } = useAuth()
-const { getCaseById } = useReviewCases()
+const { cases, getCaseById } = useReviewCases()
 const {
   evaluation,
   isEvaluating,
@@ -365,6 +444,12 @@ const caseId = computed(() => {
 })
 
 const reviewCase = computed(() => getCaseById(caseId.value) ?? null)
+const isGuestTrialCase = computed(() => Boolean(reviewCase.value?.meta.guestTrial))
+const canViewCaseContent = computed(() => isLoggedIn.value || isGuestTrialCase.value)
+const currentCasePath = computed(() => (reviewCase.value ? `/reviews/${reviewCase.value.meta.id}` : '/reviews'))
+const loginRedirectLink = computed(() => buildAuthLinkWithRedirect('/login', currentCasePath.value))
+const registerRedirectLink = computed(() => buildAuthLinkWithRedirect('/register', currentCasePath.value))
+const firstGuestTrialCase = computed(() => cases.find(c => c.meta.guestTrial) ?? null)
 
 // 存在しないケース ID の場合は SSR で HTTP 404 を返す（Soft 404 防止）
 if (import.meta.server && !reviewCase.value) {
@@ -377,14 +462,49 @@ if (import.meta.server && !reviewCase.value) {
 const selectedFileId = ref<string>(reviewCase.value?.diffs[0]?.id ?? '')
 const reviewedFileIds = ref<string[]>([])
 const reviewComment = ref('')
+const isDraftRestored = ref(false)
+const isRestoringDraft = ref(false)
 const reviewFormRef = ref<HTMLElement | null>(null)
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+
+const restoreDraftForCase = (targetCaseId: string) => {
+  if (!import.meta.client || !targetCaseId) return
+  isRestoringDraft.value = true
+  try {
+    const saved = loadReviewDraft(targetCaseId)
+    if (saved) {
+      reviewComment.value = saved
+      isDraftRestored.value = true
+    }
+    else {
+      reviewComment.value = ''
+      isDraftRestored.value = false
+    }
+  }
+  finally {
+    isRestoringDraft.value = false
+  }
+}
 
 watch(reviewCase, (nextCase) => {
   selectedFileId.value = nextCase?.diffs[0]?.id ?? ''
   reviewedFileIds.value = []
-  reviewComment.value = ''
   resetEvaluation()
+  if (nextCase) {
+    restoreDraftForCase(nextCase.meta.id)
+  }
+  else {
+    reviewComment.value = ''
+    isDraftRestored.value = false
+  }
+})
+
+watch(reviewComment, (nextComment) => {
+  if (!import.meta.client || isRestoringDraft.value || !reviewCase.value) return
+  saveReviewDraft(reviewCase.value.meta.id, nextComment)
+  if (!nextComment.trim()) {
+    isDraftRestored.value = false
+  }
 })
 
 const selectedFile = computed(() => {
@@ -437,9 +557,21 @@ const handleToggleBookmark = async () => {
   await toggleBookmark(reviewCase.value.meta.numericId)
 }
 
+const handleClearDraft = () => {
+  if (reviewCase.value) {
+    clearReviewDraft(reviewCase.value.meta.id)
+  }
+  reviewComment.value = ''
+  isDraftRestored.value = false
+}
+
 const handleSubmitReview = async () => {
   if (!reviewCase.value || !canSubmit.value) return
-  await evaluateReview(reviewCase.value.meta.id, reviewComment.value.trim())
+  const result = await evaluateReview(reviewCase.value.meta.id, reviewComment.value.trim())
+  if (result) {
+    clearReviewDraft(reviewCase.value.meta.id)
+    isDraftRestored.value = false
+  }
 }
 
 const handleRetry = () => {
@@ -470,6 +602,9 @@ const difficultyBadgeClass = (difficulty: ReviewCaseDifficulty): string => {
 }
 
 onMounted(async () => {
+  if (reviewCase.value) {
+    restoreDraftForCase(reviewCase.value.meta.id)
+  }
   if (isLoggedIn.value) {
     await Promise.allSettled([
       syncProgress(),

@@ -77,7 +77,8 @@
         </div>
 
         <NuxtLink
-          to="/login"
+          :to="loginLink"
+          data-testid="register-complete-login-link"
           class="inline-block text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline"
         >
           ログイン画面へ戻る
@@ -107,7 +108,7 @@
             新規アカウント作成
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            無料でSQL学習の記録・進捗管理を始めましょう
+            無料登録でAI構造化採点・全演習ケース・弱点復習を始めましょう
           </p>
         </div>
 
@@ -179,7 +180,8 @@
         <div class="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
           既にアカウントをお持ちですか？
           <NuxtLink
-            to="/login"
+            :to="loginLink"
+            data-testid="register-to-login-link"
             class="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline ml-1"
           >
             ログイン
@@ -192,9 +194,15 @@
 
 <script setup lang="ts">
 import { reactive, ref, computed, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuth } from '~/composables/useAuth'
+import { buildAuthLinkWithRedirect, sanitizeRedirectPath } from '~/utils/redirect'
 
+const route = useRoute()
 const { register, resendVerification } = useAuth()
+
+const safeRedirect = computed(() => sanitizeRedirectPath(route.query.redirect))
+const loginLink = computed(() => buildAuthLinkWithRedirect('/login', safeRedirect.value))
 
 const form = reactive({
   email: '',
@@ -250,7 +258,12 @@ const onSubmit = async () => {
   isLoading.value = true
 
   try {
-    const result = await register(form.email, form.password, form.username || undefined)
+    const result = await register(
+      form.email,
+      form.password,
+      form.username || undefined,
+      safeRedirect.value ?? undefined,
+    )
 
     if (result.success) {
       registeredEmail.value = form.email
@@ -276,7 +289,7 @@ const onResendVerification = async () => {
   resendError.value = null
 
   try {
-    const result = await resendVerification(registeredEmail.value)
+    const result = await resendVerification(registeredEmail.value, safeRedirect.value ?? undefined)
     if (result.success) {
       resendSuccess.value = result.message || '確認メールを再送信しました。'
       startCooldown(60)

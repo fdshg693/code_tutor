@@ -22,7 +22,7 @@
           CodeTutorにログイン
         </h1>
         <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
-          SQL学習の進捗を記録・同期しましょう
+          コードレビュー演習の進捗・AI採点履歴を記録・同期しましょう
         </p>
       </div>
 
@@ -143,7 +143,8 @@
       <div class="mt-6 text-center text-xs text-slate-500 dark:text-slate-400">
         アカウントをお持ちでない方は
         <NuxtLink
-          to="/register"
+          :to="registerLink"
+          data-testid="login-to-register-link"
           class="font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:underline ml-1"
         >
           新規登録
@@ -154,12 +155,17 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, onUnmounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, reactive, ref, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '~/composables/useAuth'
+import { buildAuthLinkWithRedirect, sanitizeRedirectPath } from '~/utils/redirect'
 
+const route = useRoute()
 const router = useRouter()
 const { login, resendVerification } = useAuth()
+
+const safeRedirect = computed(() => sanitizeRedirectPath(route.query.redirect))
+const registerLink = computed(() => buildAuthLinkWithRedirect('/register', safeRedirect.value))
 
 const form = reactive({
   email: '',
@@ -202,7 +208,7 @@ const onSubmit = async () => {
     const result = await login(form.email, form.password)
 
     if (result.success) {
-      await router.push('/')
+      await router.push(safeRedirect.value || '/')
     }
     else {
       error.value = result.message || 'ログインに失敗しました'
@@ -226,7 +232,7 @@ const onResendVerification = async () => {
   resendSuccess.value = null
 
   try {
-    const result = await resendVerification(unverifiedEmail.value)
+    const result = await resendVerification(unverifiedEmail.value, safeRedirect.value ?? undefined)
     if (result.success) {
       resendSuccess.value = result.message || '確認メールを再送信しました。'
       startCooldown(60)
