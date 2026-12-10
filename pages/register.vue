@@ -196,10 +196,12 @@
 import { reactive, ref, computed, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuth } from '~/composables/useAuth'
+import { useAnalytics } from '~/composables/useAnalytics'
 import { buildAuthLinkWithRedirect, sanitizeRedirectPath } from '~/utils/redirect'
 
 const route = useRoute()
 const { register, resendVerification } = useAuth()
+const { trackFunnelEvent } = useAnalytics()
 
 const safeRedirect = computed(() => sanitizeRedirectPath(route.query.redirect))
 const loginLink = computed(() => buildAuthLinkWithRedirect('/login', safeRedirect.value))
@@ -266,6 +268,9 @@ const onSubmit = async () => {
     )
 
     if (result.success) {
+      trackFunnelEvent('register_submitted', {
+        has_redirect: Boolean(safeRedirect.value),
+      })
       registeredEmail.value = form.email
       isRegistered.value = true
       startCooldown(60)

@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 3: クリック率・演習完了率・有料パック購入意向の計測導線実装

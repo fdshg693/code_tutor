@@ -13,7 +13,7 @@ globs: nuxt.config.ts, package.json, app.vue, tsconfig.json
 - **AI Integration**: OpenAI Response API (`client.responses.create`), `gpt-6-luna` 固定
 - **Billing**: Stripe Checkout / Portal / Webhook 基盤（初期検証フェーズ中は `ENABLE_BILLING=false` で一時停止）
 - **Security Sandbox (保留資産)**: iframe sandbox (opaque origin) + WebWorker + postMessage によるセキュア JS 実行基盤
-- **Analytics**: PostHog (`posthog-js`) — `composables/useAnalytics.ts` / `plugins/analytics.client.ts` 経由に集約。PII 送信禁止（自動サニタイズ）・Cookie 非使用（`persistence: 'memory'`, `autocapture: false`, セッションリプレイ無効）・`NUXT_PUBLIC_POSTHOG_KEY` 未設定時および SSR 時は完全 no-op を維持する
+- **Analytics**: PostHog (`posthog-js`) — `composables/useAnalytics.ts` / `plugins/analytics.client.ts` 経由に集約。PII・レビュー本文送信禁止（自動サニタイズ）・Cookie 非使用（`persistence: 'memory'`, `autocapture: false`, セッションリプレイ無効）・`NUXT_PUBLIC_POSTHOG_KEY` 未設定時および SSR 時は完全 no-op を維持する。ファネルイベントはスネークケースの型定義済み名（`trackFunnelEvent`: `home_cta_clicked`, `case_viewed`, `diff_file_switched`, `review_submitted`, `review_completed`, `signup_cta_clicked`, `register_submitted`, `email_verified`, `paid_pack_cta_clicked`）のみを使用し、ランディング時の UTM パラメータは `sessionStorage` に保持して後続イベントへ自動付与する
 - **Testing**: Vitest (`@vue/test-utils`, `@nuxt/test-utils`), Playwright (E2E)
 
 ### 主要ディレクトリの責務

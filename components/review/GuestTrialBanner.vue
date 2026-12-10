@@ -22,6 +22,7 @@
         :to="registerLink"
         data-testid="guest-trial-banner-register"
         class="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition-colors"
+        @click="trackSignupClick('register')"
       >
         無料登録して AI 採点を使う
       </NuxtLink>
@@ -29,6 +30,7 @@
         :to="loginLink"
         data-testid="guest-trial-banner-login"
         class="inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-700 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
+        @click="trackSignupClick('login')"
       >
         ログイン
       </NuxtLink>
@@ -38,12 +40,25 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useAnalytics } from '~/composables/useAnalytics'
 import { buildAuthLinkWithRedirect } from '~/utils/redirect'
 
 const props = defineProps<{
   redirectPath: string
+  caseId?: string
 }>()
+
+const { trackFunnelEvent } = useAnalytics()
 
 const registerLink = computed(() => buildAuthLinkWithRedirect('/register', props.redirectPath))
 const loginLink = computed(() => buildAuthLinkWithRedirect('/login', props.redirectPath))
+
+const trackSignupClick = (target: 'register' | 'login') => {
+  trackFunnelEvent('signup_cta_clicked', {
+    cta_location: 'guest_trial_banner',
+    target,
+    is_guest: true,
+    ...(props.caseId ? { case_id: props.caseId } : {}),
+  })
+}
 </script>

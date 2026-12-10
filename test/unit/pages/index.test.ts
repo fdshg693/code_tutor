@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { mockNuxtImport } from '@nuxt/test-utils/runtime'
 import { ref } from 'vue'
 import IndexPage from '~/pages/index.vue'
+import { registerAnalyticsClient, resetAnalyticsClient } from '~/composables/useAnalytics'
 
 const mockIsLoggedIn = ref(false)
 const mockUsername = ref<string | null>(null)
@@ -11,6 +12,8 @@ const mockUseHead = vi.fn()
 const mockRuntimeConfig = {
   public: {
     appUrl: 'https://codetutor.example.com/',
+    zennBookUrl: '',
+    waitlistUrl: '',
   },
 }
 
@@ -37,8 +40,11 @@ vi.mock('~/composables/useAuth', () => ({
 describe('pages/index.vue', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetAnalyticsClient()
     mockIsLoggedIn.value = false
     mockUsername.value = null
+    mockRuntimeConfig.public.zennBookUrl = ''
+    mockRuntimeConfig.public.waitlistUrl = ''
   })
 
   const mountPage = () => {
@@ -110,5 +116,24 @@ describe('pages/index.vue', () => {
         { rel: 'canonical', href: 'https://codetutor.example.com/' },
       ],
     })
+  })
+
+  it('tracks hero CTA clicks and toggles PaidPackInterestCard based on public URLs', async () => {
+    const capture = vi.fn()
+    registerAnalyticsClient({ capture })
+
+    mockRuntimeConfig.public.waitlistUrl = 'https://tally.so/r/codetutor'
+    const wrapper = mountPage()
+    await flushPromises()
+
+    expect(wrapper.find('[data-testid="paid-pack-interest-card"]').exists()).toBe(true)
+
+    await wrapper.find('[data-testid="home-cta-guest-trial"]').trigger('click')
+    expect(capture).toHaveBeenCalledWith('home_cta_clicked', expect.objectContaining({
+      cta_location: 'hero_guest_trial',
+      is_guest: true,
+    }))
+
+    resetAnalyticsClient()
   })
 })

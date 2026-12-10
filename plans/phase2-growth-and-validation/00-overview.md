@@ -10,7 +10,7 @@ depends_on:
 
 - [x] [01-seo-ogp-and-analytics.md](01-seo-ogp-and-analytics.md) — SEO基本設定・静的アセット（OGP/robots/sitemap/favicon）とアクセス解析基盤の導入
 - [x] [02-guest-trial-experience.md](02-guest-trial-experience.md) — 未ログイン（ゲスト）体験導線の実装（最初の1〜2ケース開放・登録戻り導線）
-- [ ] [03-funnel-and-wtp-measurement.md](03-funnel-and-wtp-measurement.md) — クリック率・演習完了率・有料パック購入意向（事前登録 / Zenn本）計測導線の実装
+- [x] [03-funnel-and-wtp-measurement.md](03-funnel-and-wtp-measurement.md) — クリック率・演習完了率・有料パック購入意向（事前登録 / Zenn本）計測導線の実装
 - [ ] [04-content-distribution-and-validation.md](04-content-distribution-and-validation.md) — X / Zenn 発信（5〜10本）テンプレート整備と3ヶ月 Go / Pivot / No-Go 検証運用の開始
 
 # Phase 2: 集客・反応検証 実装プラン - 概要

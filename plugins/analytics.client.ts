@@ -1,5 +1,5 @@
 import posthog from 'posthog-js'
-import { extractUtmParams, registerAnalyticsClient, useAnalytics } from '~/composables/useAnalytics'
+import { persistUtmParams, registerAnalyticsClient, useAnalytics } from '~/composables/useAnalytics'
 
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig()
@@ -41,7 +41,7 @@ export default defineNuxtPlugin(() => {
     }
     lastTrackedFullPath = route.fullPath
 
-    const utmParams = extractUtmParams(route.query)
+    const utmParams = persistUtmParams(route.query)
     trackPageView(route.path, {
       ...utmParams,
       $current_url: `${window.location.origin}${route.path}`,

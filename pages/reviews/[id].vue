@@ -133,6 +133,7 @@
       <GuestTrialBanner
         v-if="!isLoggedIn && isGuestTrialCase"
         :redirect-path="currentCasePath"
+        :case-id="reviewCase.meta.id"
       />
 
       <!-- 未ログイン制限ゲート（体験対象外ケース） -->
@@ -158,6 +159,7 @@
             :to="registerRedirectLink"
             data-testid="review-guest-gate-register"
             class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition-colors"
+            @click="trackSignupCta('guest_gate', 'register')"
           >
             無料登録してこのケースを開く
           </NuxtLink>
@@ -165,6 +167,7 @@
             :to="loginRedirectLink"
             data-testid="review-guest-gate-login"
             class="inline-flex items-center justify-center px-5 py-2.5 rounded-xl text-sm font-semibold text-indigo-700 dark:text-indigo-200 bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors"
+            @click="trackSignupCta('guest_gate', 'login')"
           >
             ログインして続ける
           </NuxtLink>
@@ -185,6 +188,13 @@
         </div>
       </section>
 
+      <PaidPackInterestCard
+        v-if="!canViewCaseContent"
+        location="guest_gate"
+        :case-id="reviewCase.meta.id"
+        compact
+      />
+
       <template v-else>
         <!-- モバイル向けファイル切替バー (< lg) -->
         <section class="lg:hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2">
@@ -201,9 +211,10 @@
           </div>
           <select
             id="mobile-diff-file-select"
-            v-model="selectedFileId"
+            :value="selectedFileId"
             data-testid="mobile-diff-file-select"
             class="w-full px-3 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100"
+            @change="handleMobileSelectFile"
           >
             <option
               v-for="file in reviewCase.diffs"
@@ -368,6 +379,7 @@
                   :to="loginRedirectLink"
                   data-testid="review-login-prompt-login"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-200 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 dark:hover:bg-slate-700 transition-colors"
+                  @click="trackSignupCta('review_login_prompt', 'login')"
                 >
                   ログイン
                 </NuxtLink>
@@ -375,6 +387,7 @@
                   :to="registerRedirectLink"
                   data-testid="review-login-prompt-register"
                   class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors"
+                  @click="trackSignupCta('review_login_prompt', 'register')"
                 >
                   新規登録
                 </NuxtLink>
@@ -392,6 +405,14 @@
           :quota-limit="hasLoadedQuota ? aiUsageLimit : null"
           @retry="handleRetry"
         />
+
+        <!-- 演習完了後の有料パック先行案内（外部リンク設定時のみ表示） -->
+        <PaidPackInterestCard
+          v-if="evaluation"
+          location="review_result"
+          :case-id="reviewCase.meta.id"
+          compact
+        />
       </template>
     </template>
   </main>
@@ -405,7 +426,9 @@ import DiffFileList from '~/components/review/DiffFileList.vue'
 import DiffViewer from '~/components/review/DiffViewer.vue'
 import GuestTrialBanner from '~/components/review/GuestTrialBanner.vue'
 import ReviewResultPanel from '~/components/review/ReviewResultPanel.vue'
+import PaidPackInterestCard from '~/components/marketing/PaidPackInterestCard.vue'
 import { useAuth } from '~/composables/useAuth'
+import { toScoreBucket, useAnalytics } from '~/composables/useAnalytics'
 import { useReviewCases } from '~/composables/useReviewCases'
 import { useReviewEvaluation } from '~/composables/useReviewEvaluation'
 import { useAiQuota } from '~/composables/useAiQuota'
@@ -419,6 +442,7 @@ const MAX_COMMENT_LENGTH = 2000
 
 const route = useRoute()
 const { isLoggedIn } = useAuth()
+const { trackFunnelEvent } = useAnalytics()
 const { cases, getCaseById } = useReviewCases()
 const {
   evaluation,
@@ -466,6 +490,34 @@ const isDraftRestored = ref(false)
 const isRestoringDraft = ref(false)
 const reviewFormRef = ref<HTMLElement | null>(null)
 const textareaRef = ref<HTMLTextAreaElement | null>(null)
+const lastTrackedCaseId = ref<string | null>(null)
+
+const trackCurrentCaseViewed = () => {
+  if (!import.meta.client || !reviewCase.value) return
+  const currentId = reviewCase.value.meta.id
+  if (lastTrackedCaseId.value === currentId) return
+  lastTrackedCaseId.value = currentId
+  trackFunnelEvent('case_viewed', {
+    case_id: currentId,
+    category: reviewCase.value.meta.category,
+    difficulty: reviewCase.value.meta.difficulty,
+    is_guest: !isLoggedIn.value,
+    is_guest_trial: isGuestTrialCase.value,
+    can_view_content: canViewCaseContent.value,
+  })
+}
+
+const trackSignupCta = (
+  ctaLocation: 'guest_gate' | 'review_login_prompt',
+  target: 'register' | 'login',
+) => {
+  trackFunnelEvent('signup_cta_clicked', {
+    cta_location: ctaLocation,
+    target,
+    is_guest: !isLoggedIn.value,
+    ...(reviewCase.value ? { case_id: reviewCase.value.meta.id } : {}),
+  })
+}
 
 const restoreDraftForCase = (targetCaseId: string) => {
   if (!import.meta.client || !targetCaseId) return
@@ -492,6 +544,7 @@ watch(reviewCase, (nextCase) => {
   resetEvaluation()
   if (nextCase) {
     restoreDraftForCase(nextCase.meta.id)
+    trackCurrentCaseViewed()
   }
   else {
     reviewComment.value = ''
@@ -539,8 +592,29 @@ const canSubmit = computed(() => {
   )
 })
 
-const handleSelectFile = (fileId: string) => {
+const handleSelectFile = (
+  fileId: string,
+  source: 'desktop_list' | 'mobile_select' = 'desktop_list',
+) => {
+  const prevFileId = selectedFileId.value
   selectedFileId.value = fileId
+  if (reviewCase.value && prevFileId !== fileId) {
+    const fileIndex = reviewCase.value.diffs.findIndex(d => d.id === fileId)
+    trackFunnelEvent('diff_file_switched', {
+      case_id: reviewCase.value.meta.id,
+      is_guest: !isLoggedIn.value,
+      file_index: fileIndex >= 0 ? fileIndex : 0,
+      total_files: reviewCase.value.diffs.length,
+      source,
+    })
+  }
+}
+
+const handleMobileSelectFile = (event: Event) => {
+  const target = event.target as HTMLSelectElement | null
+  if (target?.value) {
+    handleSelectFile(target.value, 'mobile_select')
+  }
 }
 
 const handleToggleFileReviewed = (fileId: string) => {
@@ -567,8 +641,23 @@ const handleClearDraft = () => {
 
 const handleSubmitReview = async () => {
   if (!reviewCase.value || !canSubmit.value) return
-  const result = await evaluateReview(reviewCase.value.meta.id, reviewComment.value.trim())
+  const trimmedComment = reviewComment.value.trim()
+  trackFunnelEvent('review_submitted', {
+    case_id: reviewCase.value.meta.id,
+    comment_length: trimmedComment.length,
+    reviewed_files_count: reviewedFileIds.value.length,
+    total_files: reviewCase.value.diffs.length,
+  })
+  const result = await evaluateReview(reviewCase.value.meta.id, trimmedComment)
   if (result) {
+    trackFunnelEvent('review_completed', {
+      case_id: reviewCase.value.meta.id,
+      passed: result.passed,
+      score_bucket: toScoreBucket(result.score),
+      matched_count: result.matchedIssues.length,
+      missed_count: result.missedIssues.length,
+      used_mock: usedMock.value,
+    })
     clearReviewDraft(reviewCase.value.meta.id)
     isDraftRestored.value = false
   }
@@ -604,6 +693,7 @@ const difficultyBadgeClass = (difficulty: ReviewCaseDifficulty): string => {
 onMounted(async () => {
   if (reviewCase.value) {
     restoreDraftForCase(reviewCase.value.meta.id)
+    trackCurrentCaseViewed()
   }
   if (isLoggedIn.value) {
     await Promise.allSettled([

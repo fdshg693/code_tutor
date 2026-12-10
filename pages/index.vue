@@ -21,12 +21,14 @@
                 to="/reviews"
                 data-testid="home-cta-reviews"
                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
+                @click="trackHomeCta('hero_reviews')"
               >
                 演習ケースを見る →
               </NuxtLink>
               <NuxtLink
                 to="/profile"
                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
+                @click="trackHomeCta('hero_profile')"
               >
                 マイプロフィールを見る
               </NuxtLink>
@@ -36,6 +38,7 @@
                 :to="guestTrialCtaLink"
                 data-testid="home-cta-guest-trial"
                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-indigo-900 font-bold text-sm hover:bg-indigo-50 transition-colors shadow-sm"
+                @click="trackHomeCta('hero_guest_trial', firstGuestTrialCase?.meta.id)"
               >
                 ログイン不要で無料ケースを体験する →
               </NuxtLink>
@@ -43,12 +46,14 @@
                 to="/reviews"
                 data-testid="home-cta-reviews"
                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-700/60 hover:bg-indigo-700/80 border border-indigo-500/40 text-white font-medium text-sm transition-colors"
+                @click="trackHomeCta('hero_reviews')"
               >
                 演習ケース一覧を見る
               </NuxtLink>
               <NuxtLink
                 to="/register"
                 class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-medium text-sm transition-colors"
+                @click="trackHeroRegisterCta"
               >
                 無料登録
               </NuxtLink>
@@ -124,6 +129,7 @@
         <NuxtLink
           to="/reviews"
           class="inline-flex items-center justify-center px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 border border-indigo-200/70 dark:border-indigo-800/60 transition-colors shrink-0"
+          @click="trackHomeCta('all_cases')"
         >
           すべてのケースを見る →
         </NuxtLink>
@@ -139,6 +145,7 @@
           :to="`/reviews/${reviewCase.meta.id}`"
           data-testid="home-featured-case"
           class="group flex flex-col justify-between p-4 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/80 hover:border-indigo-400 dark:hover:border-indigo-500 transition-colors"
+          @click="trackHomeCta('featured_case', reviewCase.meta.id)"
         >
           <div class="space-y-2">
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -208,16 +215,42 @@
         </p>
       </div>
     </section>
+
+    <!-- 有料パック先行案内・購入意向計測カード（外部リンク設定時のみ表示） -->
+    <PaidPackInterestCard location="home_bottom" />
   </main>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import PaidPackInterestCard from '~/components/marketing/PaidPackInterestCard.vue'
 import { useAuth } from '~/composables/useAuth'
+import { useAnalytics, type FunnelEventPayloads } from '~/composables/useAnalytics'
 import { useReviewCases } from '~/composables/useReviewCases'
 
 const { isLoggedIn, username } = useAuth()
+const { trackFunnelEvent } = useAnalytics()
 const { cases } = useReviewCases()
+
+const trackHomeCta = (
+  ctaLocation: FunnelEventPayloads['home_cta_clicked']['cta_location'],
+  caseId?: string,
+) => {
+  trackFunnelEvent('home_cta_clicked', {
+    cta_location: ctaLocation,
+    is_guest: !isLoggedIn.value,
+    ...(caseId ? { case_id: caseId } : {}),
+  })
+}
+
+const trackHeroRegisterCta = () => {
+  trackHomeCta('hero_register')
+  trackFunnelEvent('signup_cta_clicked', {
+    cta_location: 'home_hero',
+    target: 'register',
+    is_guest: !isLoggedIn.value,
+  })
+}
 const totalCaseCount = computed(() => cases.length)
 const firstGuestTrialCase = computed(() => cases.find(c => c.meta.guestTrial) ?? null)
 const guestTrialCtaLink = computed(() => (firstGuestTrialCase.value ? `/reviews/${firstGuestTrialCase.value.meta.id}` : '/reviews'))

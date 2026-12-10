@@ -177,6 +177,23 @@ env_definitions = [
         "sensitive": False,
         "targets": ["production", "preview", "development"],
     },
+    # Paid Pack WTP Validation Links (external links only; hidden in UI when unset)
+    {
+        "key": "NUXT_PUBLIC_ZENN_BOOK_URL",
+        "config_key": "zenn_book_url",
+        "default": None,
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
+    {
+        "key": "NUXT_PUBLIC_WAITLIST_URL",
+        "config_key": "waitlist_url",
+        "default": None,
+        "is_secret": False,
+        "sensitive": False,
+        "targets": ["production", "preview", "development"],
+    },
     # Public APIs / Miscellaneous
     {
         "key": "NUXT_PUBLIC_API_KEY",

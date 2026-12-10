@@ -117,6 +117,8 @@ export default defineNuxtConfig({
       appUrl,
       posthogKey: process.env.NUXT_PUBLIC_POSTHOG_KEY || '',
       posthogHost,
+      zennBookUrl: process.env.NUXT_PUBLIC_ZENN_BOOK_URL || '',
+      waitlistUrl: process.env.NUXT_PUBLIC_WAITLIST_URL || '',
     },
   },
   // Security headers configuration - relaxed for development

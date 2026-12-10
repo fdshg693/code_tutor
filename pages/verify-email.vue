@@ -153,11 +153,13 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '~/composables/useAuth'
+import { useAnalytics } from '~/composables/useAnalytics'
 import { buildAuthLinkWithRedirect, sanitizeRedirectPath } from '~/utils/redirect'
 
 const route = useRoute()
 const router = useRouter()
 const { verifyEmail, resendVerification } = useAuth()
+const { trackFunnelEvent } = useAnalytics()
 
 const safeRedirect = computed(() => sanitizeRedirectPath(route.query.redirect))
 const redirectTarget = computed(() => safeRedirect.value || '/')
@@ -237,6 +239,9 @@ onMounted(async () => {
   const result = await verifyEmail(token)
 
   if (result.success) {
+    trackFunnelEvent('email_verified', {
+      has_redirect: Boolean(safeRedirect.value),
+    })
     status.value = 'success'
     startCountdown()
   }

@@ -23,6 +23,7 @@ paths:
   - メール・URL: `RESEND_API_KEY`, `EMAIL_FROM`, `APP_URL`
   - 課金: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NUXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, `STRIPE_PRICE_BASIC_ID`, `ENABLE_BILLING`（初期検証フェーズ中はデフォルト `false`）
   - アクセス解析: `NUXT_PUBLIC_POSTHOG_KEY`, `NUXT_PUBLIC_POSTHOG_HOST`（公開変数・`sensitive=False`、未設定時は no-op）
+  - 有料パック購入意向リンク（Phase 2 外部導線）: `NUXT_PUBLIC_ZENN_BOOK_URL`, `NUXT_PUBLIC_WAITLIST_URL`（公開変数・`sensitive=False`、未設定時は UI 上で該当 CTA を自動非表示）
 
 ### 3. Vercel サーバーレス実行環境とデータベース制約
 - **ステートレス制約**: Vercel のサーバーレス環境ではローカルファイル（SQLite）が永続化されないため、デプロイ環境では必ず `DATABASE_TYPE=turso` および `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` を設定する。
