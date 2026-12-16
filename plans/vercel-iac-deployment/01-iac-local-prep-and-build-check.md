@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-done
 ---
 
 # Step 1: 【エージェント主導】ローカル IaC 環境構築・設定テンプレート整備・DB 遅延ロード修正・ビルド事前検証
@@ -67,3 +67,8 @@ status: ready
 
 - **実行主体**: メインエージェントが単独で実施する。
 - **TODO化**: (1) `database-factory.ts` / `sqlite-adapter.ts` の遅延ロード修正と `pnpm test` 通過確認、(2) `iac/venv` 作成・依存インストールと `python -c "import pulumi, pulumiverse_vercel"` 確認、(3) `Pulumi.dev.yaml` / `Pulumi.prod.yaml` / `iac/README.md` / `.agents/rules/iac-vercel.md` の更新、(4) `pnpm typecheck` および `NITRO_PRESET=vercel` での `pnpm build` 通過確認とコミット準備、の 4項目で進める。
+
+## 計画との差分
+
+- `test/integration/` の既存テスト 2件が `sqliteAdapter` を直接 import していたため、`sqlite-adapter.ts` にはモジュールロード時に即時初期化しない遅延初期化プロキシとして `sqliteAdapter` エクスポート互換を維持した（`database-factory.ts` からは動的 `import('./sqlite-adapter')` のみ参照）。
+- `pnpm typecheck` では今回の変更と無関係な既存ファイル（`components/ProgressChart.vue`・`composables/useUserMistakes.ts`・`nuxt.config.ts`・既存テスト等）および `sqlite-adapter.ts` 2行目の既存型エラーが残存しているが、今回変更した `database-factory.ts` の新規エラーはなく、`pnpm test --run`（39ファイル / 280テスト）および `NITRO_PRESET=vercel` での `pnpm build`（`.vercel/output` 生成）は正常に完了した。

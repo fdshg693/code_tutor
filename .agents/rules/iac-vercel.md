@@ -11,6 +11,7 @@ paths:
 ### 1. ディレクトリと依存管理の分離
 - **配置先**: インフラコードはすべて `iac/` ディレクトリ配下に配置する。
 - **依存の分離**: Nuxt アプリケーション本体の `package.json` (Node.js/pnpm) と Pulumi (Python/venv) の依存関係を混在させない。
+- **Python 仮想環境 (`uv` 必須)**: `iac/venv` の作成および依存インストールは必ず `uv` を使用する（例: `uv venv iac/venv`、`uv pip install --python iac/venv/Scripts/python.exe -r iac/requirements.txt`）。`iac/Pulumi.yaml` の `virtualenv: venv` と整合させ、`iac/venv/` は Git 管理外とする。
 
 ### 2. 環境変数 & シークレット管理方針
 - **平文保存の禁止**: API キー（OpenAI, Stripe, Resend）、認証トークン（Vercel, Turso）、Webhook シークレットを Git に平文でコミットしない。
@@ -27,4 +28,6 @@ paths:
 
 ### 3. Vercel サーバーレス実行環境とデータベース制約
 - **ステートレス制約**: Vercel のサーバーレス環境ではローカルファイル（SQLite）が永続化されないため、デプロイ環境では必ず `DATABASE_TYPE=turso` および `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` を設定する。
+- **SQLite ネイティブ依存の分離**: Vercel 実行時にネイティブ依存（`better-sqlite3`）がロードされて起動クラッシュすることを防ぐため、`DATABASE_TYPE=turso` の経路では `sqlite-adapter` をトップレベル import や即時初期化せず、SQLite フォールバックが必要な場合のみ動的 import / 遅延初期化する設計を維持する。
 - **フレームワーク設定**: Vercel プロジェクトのフレームワークには `nuxtjs` を指定し、ビルドコマンドに `pnpm build`、インストールコマンドに `pnpm install` を設定する。
+- **環境変数変更時の再デプロイ必須**: `nuxt.config.ts` の `runtimeConfig`（特に `APP_URL` や `NUXT_PUBLIC_*`、`og:url` / `og:image` 等）はビルド時評価されるため、環境変数を追加・変更した際は `pulumi up` の適用後に必ず Vercel 側で再デプロイ（再ビルド）を実行する。

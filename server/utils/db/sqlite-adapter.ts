@@ -3,7 +3,7 @@ import Database, { type Database as DatabaseType } from 'better-sqlite3'
 import { join } from 'path'
 import { existsSync, mkdirSync } from 'fs'
 import { BaseDatabaseAdapter } from './base-adapter'
-import type { QueryResult } from './interfaces'
+import type { IDatabaseAdapter, QueryResult } from './interfaces'
 
 export class SQLiteAdapter extends BaseDatabaseAdapter {
   private db: DatabaseType
@@ -73,4 +73,34 @@ export class SQLiteAdapter extends BaseDatabaseAdapter {
   }
 }
 
-export const sqliteAdapter = new SQLiteAdapter()
+let sqliteAdapterInstance: SQLiteAdapter | null = null
+
+export function getSQLiteAdapter(): SQLiteAdapter {
+  if (!sqliteAdapterInstance) {
+    sqliteAdapterInstance = new SQLiteAdapter()
+  }
+  return sqliteAdapterInstance
+}
+
+/**
+ * 後方互換用の遅延初期化 SQLite アダプタープロキシ
+ * モジュール読み込み時には SQLite を初期化せず、初回メソッド呼び出し時にインスタンス化する。
+ */
+export const sqliteAdapter: IDatabaseAdapter = new Proxy({} as IDatabaseAdapter, {
+  get(_target, prop) {
+    if (prop === 'then' || typeof prop === 'symbol') {
+      return undefined
+    }
+    if (prop === 'close') {
+      return () => {
+        if (sqliteAdapterInstance) {
+          sqliteAdapterInstance.close()
+          sqliteAdapterInstance = null
+        }
+      }
+    }
+    const instance = getSQLiteAdapter()
+    const value = instance[prop as keyof SQLiteAdapter]
+    return typeof value === 'function' ? value.bind(instance) : value
+  },
+})
