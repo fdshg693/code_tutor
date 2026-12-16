@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-in-progress
 ---
 
 # Step 2: 【ユーザー作業指示】外部サービス準備・Pulumi スタック初期化・シークレット投入
