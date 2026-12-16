@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: ready
+status: implementing-in-progress
 ---
 
 # Step 3: 【共同作業】Pulumi プレビュー・プロビジョニング実行・初回デプロイ・`APP_URL` 確定

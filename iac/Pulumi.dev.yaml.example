@@ -1,0 +1,31 @@
+# =============================================================================
+# Pulumi Configuration Template - dev Stack
+# =============================================================================
+# Copy this file to `Pulumi.dev.yaml` (gitignored) and set secret values via:
+#   pulumi config set --secret vercel:apiToken "your-vercel-token"
+#   pulumi config set --secret code-tutor-infra:turso_database_url "libsql://..."
+#   pulumi config set --secret code-tutor-infra:turso_auth_token "your-token"
+#   pulumi config set --secret code-tutor-infra:openai_api_key "sk-proj-..."
+#   pulumi config set --secret code-tutor-infra:resend_api_key "re_..."
+# =============================================================================
+config:
+  code-tutor-infra:project_name: "code-tutor-dev"
+  code-tutor-infra:framework: "nuxtjs"
+  code-tutor-infra:database_type: "turso"
+  code-tutor-infra:openai_model: "gpt-6-luna"
+  code-tutor-infra:enable_billing: "false"
+  # Email delivery & Application URL
+  # code-tutor-infra:email_from: "Code Tutor <onboarding@resend.dev>"
+  # code-tutor-infra:app_url: "https://code-tutor-dev.vercel.app"
+  # Analytics (PostHog - optional, cookie-less / non-PII, no-op when unset)
+  # code-tutor-infra:posthog_key: "phc_xxxxxxxxxxxxx"
+  # code-tutor-infra:posthog_host: "https://us.i.posthog.com"
+  # Paid Pack WTP Validation Links (optional, hidden in UI when unset)
+  # code-tutor-infra:zenn_book_url: "https://zenn.dev/your-handle/books/your-book"
+  # code-tutor-infra:waitlist_url: "https://forms.gle/xxxxxxxxxxxxx"
+  # Stripe Price ID (Phase 0 gap-fill; replace with one-time pack Price ID in Phase 3)
+  # code-tutor-infra:stripe_price_basic_id: "price_test_xxxxxxxxxxxxx"
+  # GitHub integration (uncomment and configure if connected)
+  # code-tutor-infra:github_repo: "your-org/code-tutor"
+  # Custom domain (uncomment if configured)
+  # code-tutor-infra:custom_domain: "dev.code-tutor.example.com"

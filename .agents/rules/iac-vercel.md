@@ -11,11 +11,11 @@ paths:
 ### 1. ディレクトリと依存管理の分離
 - **配置先**: インフラコードはすべて `iac/` ディレクトリ配下に配置する。
 - **依存の分離**: Nuxt アプリケーション本体の `package.json` (Node.js/pnpm) と Pulumi (Python/venv) の依存関係を混在させない。
-- **Python 仮想環境 (`uv` 必須)**: `iac/venv` の作成および依存インストールは必ず `uv` を使用する（例: `uv venv iac/venv`、`uv pip install --python iac/venv/Scripts/python.exe -r iac/requirements.txt`）。`iac/Pulumi.yaml` の `virtualenv: venv` と整合させ、`iac/venv/` は Git 管理外とする。
+- **Python 仮想環境 (`uv` 必須)**: `iac/venv` の作成および依存インストールは必ず `uv` を使用する（例: `uv venv --seed iac/venv`、`uv pip install --python iac/venv/Scripts/python.exe -r iac/requirements.txt`）。Pulumi Python ランタイムが内部で `python -m pip list` を実行するため `--seed`（または `pip` の追加導入）が必須。`iac/Pulumi.yaml` の `virtualenv: venv` と整合させ、`iac/venv/` は Git 管理外とする。
 
 ### 2. 環境変数 & シークレット管理方針
 - **平文保存の禁止**: API キー（OpenAI, Stripe, Resend）、認証トークン（Vercel, Turso）、Webhook シークレットを Git に平文でコミットしない。
-- **Pulumi 暗号化**: シークレット設定時は必ず `pulumi config set --secret <key> <value>` を使用する。
+- **Pulumi 暗号化と Public リポジトリ運用**: シークレット設定時は必ず `pulumi config set --secret <key> <value>` を使用する。ローカルバックエンドのパスフレーズ暗号化済み設定（`iac/Pulumi.*.yaml`）は Public リポジトリへの露出を避けるため `iac/.gitignore` で除外し、`iac/Pulumi.*.yaml.example` テンプレートのみを Git 管理する。
 - **Vercel Sensitive 属性**: `pulumiverse-vercel` でシークレット変数を定義する際は、`sensitive=True` を明示的に設定する。
 - **個別リソース管理**: `vercel.Project` 内のインライン `environment` 属性は使用せず、必ず `vercel.ProjectEnvironmentVariable` リソースで個別に管理する。
 - **管理対象の主要環境変数**:

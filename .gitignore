@@ -41,3 +41,6 @@ coverage/
 *.sqlite3
 *.db-wal
 *.db-shm
+
+# Curl / manual test cookie jars
+*cookies*.txt

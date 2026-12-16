@@ -11,6 +11,8 @@ env/
 
 # Pulumi
 .pulumi/
+Pulumi.*.yaml
+!Pulumi.*.yaml.example
 
 # IDE / local
 .vscode/

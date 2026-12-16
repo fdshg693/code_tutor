@@ -40,7 +40,8 @@
 
 ```powershell
 # Windows (PowerShell) - リポジトリルートから実行する場合
-uv venv iac/venv
+# ※ Pulumi が内部で `python -m pip list` を実行するため `--seed` が必須
+uv venv --seed iac/venv
 uv pip install --python iac/venv/Scripts/python.exe -r iac/requirements.txt
 
 # インストール確認
@@ -50,7 +51,7 @@ uv pip install --python iac/venv/Scripts/python.exe -r iac/requirements.txt
 ```bash
 # macOS / Linux - iac/ ディレクトリから実行する場合
 cd iac
-uv venv venv
+uv venv --seed venv
 uv pip install --python venv/bin/python -r requirements.txt
 ./venv/bin/python -c "import pulumi, pulumiverse_vercel; print('OK')"
 ```
@@ -69,7 +70,12 @@ pulumi login
 
 ### 3. スタックの選択または新規作成
 
+`Pulumi.*.yaml` は `.gitignore` 対象のため、初回はテンプレート（`Pulumi.dev.yaml.example` / `Pulumi.prod.yaml.example`）をコピーしてからスタック初期化・シークレット設定を行います。
+
 ```powershell
+# テンプレートをローカルへコピー（初回のみ）
+Copy-Item Pulumi.dev.yaml.example Pulumi.dev.yaml
+
 # 新規スタック（dev）を作成する場合
 pulumi stack init dev
 
