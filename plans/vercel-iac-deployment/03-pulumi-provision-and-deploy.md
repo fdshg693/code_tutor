@@ -50,3 +50,9 @@ status: implementing-in-progress
 
 - **実行主体**: `pulumi preview` / `pulumi up` の実行とログ確認はエージェントが主導し、`pulumi up` の適用承認・Vercel ダッシュボード上の GitHub 連携確認・初回デプロイ起動や DNS 設定はユーザーが担当する。
 - **TODO化**: (1) `pulumi preview` 実行と差分確認、(2) ユーザー承認後の `pulumi up` 実行と `pulumi stack output` 確認、(3) 初回デプロイ実行・ビルド成功確認、(4) 確定 URL の `app_url` 反映→`pulumi up`→再デプロイ、の 4項目で進める。
+
+## 実行中に判明した変更
+
+- **`pulumi preview` 実行時**: `uv venv` で作成した仮想環境に `pip` が含まれず `No module named pip` で失敗したため、`iac/venv` へ `pip` を追加し、`.agents/rules/iac-vercel.md` / `iac/README.md` に `uv venv --seed` を追記した。
+- **`pulumi up` 実行時**: Private リポジトリでの Vercel GitHub App 連携が `repo_not_found` となったため、[02b-public-repo-sanitization.md](02b-public-repo-sanitization.md) を実施して履歴クリーン化・Public 公開したうえで `pulumi up` を完了した（`project_id`: `prj_6Uv1bJTj3asLXyqKoppxIAVHUDoD`）。
+- **初回デプロイ確定 URL**: `https://code-tutor-dev.vercel.app` で初回デプロイ成功を確認し、`code-tutor-infra:app_url` を設定して `env-app-url` を `pulumi up` 済み。
