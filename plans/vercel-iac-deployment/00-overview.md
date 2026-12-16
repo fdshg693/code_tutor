@@ -6,7 +6,7 @@ status: implementing-in-progress
 ## 実装ステータス
 
 - [x] [01-iac-local-prep-and-build-check.md](01-iac-local-prep-and-build-check.md) — 【エージェント主導】ローカル IaC 環境構築（`iac/venv`）・設定テンプレート整備・`sqlite-adapter` 遅延ロード修正・Vercel プリセット事前ビルド検証
-- [ ] [02-external-services-and-secrets-setup.md](02-external-services-and-secrets-setup.md) — 【ユーザー作業指示】外部サービス準備（Vercel / Turso / GitHub / Resend 等）と Pulumi スタック初期化・シークレット投入
+- [x] [02-external-services-and-secrets-setup.md](02-external-services-and-secrets-setup.md) — 【ユーザー作業指示】外部サービス準備（Vercel / Turso / GitHub / Resend 等）と Pulumi スタック初期化・シークレット投入
 - [ ] [03-pulumi-provision-and-deploy.md](03-pulumi-provision-and-deploy.md) — 【共同作業】`pulumi preview` / `pulumi up` による Vercel リソース構築・初回デプロイ・`APP_URL` 確定反映
 - [ ] [04-post-deploy-verification-and-admin.md](04-post-deploy-verification-and-admin.md) — 【共同作業】デプロイ後スモーク検証（DB 自動初期化・SEO/OGP・主要導線）と管理者ユーザー作成
 

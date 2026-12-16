@@ -34,6 +34,7 @@ status: ready
 
 | 決定・注意点 | 理由 |
 | --- | --- |
+| `dev` スタックはローカルバックエンド（パスフレーズ暗号化）で初期化済みのため、`pulumi preview` / `pulumi up` 実行時はパスフレーズ入力（または `PULUMI_CONFIG_PASSPHRASE`）が必要 | Step 2 でローカルバックエンドを選択したため。カスタムドメイン未設定のため、初回デプロイ後に確定した `*.vercel.app` を `app_url` へ設定する |
 | `pulumi up` の前に必ず `pulumi preview` を実行し、作成予定リソース（Project 1件・設定済み環境変数群・任意で Custom Domain）と `managed_env_vars` に意図しない漏れ・余計な削除がないか確認する | 外部クラウドへの破壊的変更や設定ミスを事前に防ぐため |
 | GitHub 連携（`github_repo` 設定済み）の場合、`pulumi up` でプロジェクト作成後に GitHub への push または Vercel ダッシュボードからの初回デプロイ（ユーザー操作）でビルドを起動する | プロジェクト作成直後は自動で初回ビルドが走らない場合があるため |
 | GitHub 連携を使わない場合は、Vercel CLI（`vercel link` → `vercel deploy --prod`）で初回デプロイする選択肢も許容する | まずは最小手順で疎通確認したい場合のフォールバックとして有効なため |

@@ -1,6 +1,6 @@
 ---
 type: Plan Step
-status: implementing-in-progress
+status: implementing-done
 ---
 
 # Step 2: 【ユーザー作業指示】外部サービス準備・Pulumi スタック初期化・シークレット投入
@@ -109,3 +109,8 @@ Vercel へのデプロイに必要な外部サービス（Vercel / Turso / GitHu
 
 - **実行主体**: ユーザーが上記のチェックリスト A → B → C の順に実施する。詰まった箇所やエラーがあればエージェントへ相談し、設定完了後に「Step 2 完了（設定した任意項目の有無のみ共有、実キー値は共有不要）」と報告する。
 - **TODO化**: (1) 外部サービス準備と Private GitHub リポジトリへの push（A〜B）、(2) Pulumi バックエンド選択・`dev` スタック初期化（C-7〜8）、(3) PowerShell での `pulumi config set` による必須・任意設定の投入（C-9）、の 3項目で進める。
+
+## 実行中に判明した変更
+
+- **Pulumi バックエンド**: ローカルバックエンド（`--local` / `encryptionsalt` パスフレーズ暗号化）で `dev` スタックを初期化し、シークレットはすべて `secure:` 暗号化済みで `iac/Pulumi.dev.yaml` へ保存した。
+- **設定済み・省略項目**: `vercel:apiToken`, `turso_database_url`, `turso_auth_token`, `github_repo`（`fdshg693/code_tutor`）, `openai_api_key`, `resend_api_key`, `email_from`（`Code Tutor <onboarding@resend.dev>`）を設定。任意項目（`posthog_key`, `posthog_host`, `zenn_book_url`, `waitlist_url`, `custom_domain`）は初期検証では省略した。
